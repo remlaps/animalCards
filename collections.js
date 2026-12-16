@@ -85,12 +85,25 @@ document.addEventListener('DOMContentLoaded', async () => {
         const classes = Object.keys(api.classWeightsObj).sort((a, b) => a.localeCompare(b));
         classes.forEach(c => byClass.set(c, []));
 
+        // Rank generations chronologically by numeric `number` (not by name, whose
+        // alphabetical order does not match release order). A card whose generation
+        // is unknown ranks lowest, so a known-era card wins the slot on a tie/unknown.
+        const genNumber = new Map();
+        const gens = (api && api.rawConfig && api.rawConfig.generations) || [];
+        gens.forEach((g, i) => {
+            if (g && g.name != null) genNumber.set(g.name, typeof g.number === 'number' ? g.number : i);
+        });
+        const genRank = (card) => {
+            if (!card || card.generation == null) return -Infinity;
+            return genNumber.has(card.generation) ? genNumber.get(card.generation) : -Infinity;
+        };
+
         for (const card of cards) {
             if (card.is_generic) continue;
             if (!card.rarity || !card.class) continue;
             const key = card.class + '|' + card.rarity + '|' + card.slot;
             const existing = deck.get(key);
-            if (!existing || (card.generation || '').localeCompare(existing.generation || '') > 0) {
+            if (!existing || genRank(card) > genRank(existing)) {
                 deck.set(key, card);
             }
         }

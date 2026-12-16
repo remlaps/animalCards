@@ -22,6 +22,7 @@
  */
 const fs = require('fs');
 const path = require('path');
+const CardResolver = require('./card-resolver.js');
 
 const CONFIG = process.argv[2] || path.join(__dirname, 'cards-config.json');
 const cfg = JSON.parse(fs.readFileSync(CONFIG, 'utf8'));
@@ -73,6 +74,57 @@ function checkMonotonic(values, label) {
 
 // Effective inclusive window; null means unbounded. Block numbers are integers.
 const cards = cfg.cards || [];
+
+// Generations (optional): named block eras that supply default card windows.
+// A card inherits its generation's start_block/end_block when it omits its own.
+const gensPresent = cfg.generations != null;
+const generationNames = new Set();
+if (gensPresent) {
+    if (!Array.isArray(cfg.generations)) {
+        errors.push('generations must be an array.');
+    } else {
+        const seenNum = new Set();
+        let prevNum = -Infinity;
+        cfg.generations.forEach((g, i) => {
+            if (typeof g !== 'object' || g === null || Array.isArray(g)) {
+                errors.push(`generations[${i}] must be an object.`);
+                return;
+            }
+            if (typeof g.name !== 'string' || g.name.trim() === '') {
+                errors.push(`generations[${i}] must have a non-empty string "name".`);
+            } else if (generationNames.has(g.name)) {
+                errors.push(`Duplicate generation name "${g.name}".`);
+            } else {
+                generationNames.add(g.name);
+            }
+            if (g.number != null) {
+                if (!Number.isInteger(g.number) || g.number < 0) {
+                    errors.push(`generations[${i}] ("${g.name}") number must be a non-negative integer.`);
+                } else {
+                    if (seenNum.has(g.number)) errors.push(`Duplicate generation number ${g.number}.`);
+                    seenNum.add(g.number);
+                    if (g.number < prevNum) warnings.push(`generations is not sorted ascending by number at index ${i}.`);
+                    prevNum = g.number;
+                }
+            }
+            if (g.start_block != null && !Number.isInteger(g.start_block)) {
+                errors.push(`generations[${i}] ("${g.name}") start_block must be an integer or null.`);
+            }
+            if (g.end_block != null && !Number.isInteger(g.end_block)) {
+                errors.push(`generations[${i}] ("${g.name}") end_block must be an integer or null.`);
+            }
+            if (g.start_block != null && g.end_block != null && g.end_block < g.start_block) {
+                errors.push(`generations[${i}] ("${g.name}") has end_block ${g.end_block} < start_block ${g.start_block}.`);
+            }
+        });
+        // Every card's `generation` (when present) must reference a defined name.
+        for (const c of cards) {
+            if (c.generation != null && typeof c.generation === 'string' && !generationNames.has(c.generation)) {
+                errors.push(`Card #${c.card_id} (${c.species}) references unknown generation "${c.generation}".`);
+            }
+        }
+    }
+}
 
 // 1. class_weights sum to 100
 const weights = cfg.class_weights || {};
@@ -169,11 +221,12 @@ for (const [key, group] of bySlot) {
     }
 }
 
-function effStart(c) { return c.start_block == null ? -Infinity : c.start_block; }
-function effEnd(c) { return c.end_block == null ? Infinity : c.end_block; }
+function effStart(c) { return CardResolver.effectiveBlockWindow(c, cfg).start; }
+function effEnd(c) { return CardResolver.effectiveBlockWindow(c, cfg).end; }
 function fmt(c) {
-    const s = c.start_block == null ? '∞' : c.start_block;
-    const e = c.end_block == null ? '∞' : c.end_block;
+    const w = CardResolver.effectiveBlockWindow(c, cfg);
+    const s = Number.isFinite(w.start) ? w.start : '-∞';
+    const e = Number.isFinite(w.end) ? w.end : '∞';
     return `${s}..${e}`;
 }
 

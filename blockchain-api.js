@@ -117,7 +117,8 @@ class BlockchainAPI {
         return CardResolver.resolveCardForBlock(serialNumber, blockHash, {
             cards: this.cardsConfig,
             class_weights: this.classWeightsObj,
-            slot_layouts: this.rawConfig ? this.rawConfig.slot_layouts : null
+            slot_layouts: this.rawConfig ? this.rawConfig.slot_layouts : null,
+            generations: this.rawConfig ? this.rawConfig.generations : null
         }, constraints);
     }
 

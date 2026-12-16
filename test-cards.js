@@ -184,6 +184,11 @@ function testCardIdentity(cfg, snapshot) {
 function testGenerationWindows(cfg) {
     console.log('\n-- Generation window rules ---------------------------------');
     var cards = cfg.cards || [];
+    const CardResolver = require('./card-resolver.js');
+    // Effective windows fold in each card's generation defaults when it omits its
+    // own start_block/end_block, so these checks match the resolver's view.
+    var effStart = function (c) { return CardResolver.effectiveBlockWindow(c, cfg).start; };
+    var effEnd = function (c) { return CardResolver.effectiveBlockWindow(c, cfg).end; };
     var bySlot = {};
     for (const c of cards) {
         if (c.rarity === 'Generic') continue;
@@ -195,17 +200,13 @@ function testGenerationWindows(cfg) {
         if (!bySlot.hasOwnProperty(key)) continue;
         var group = bySlot[key];
         if (group.length < 2) continue;
-        group.sort(function (a, b) {
-            var aS = a.start_block == null ? -Infinity : a.start_block;
-            var bS = b.start_block == null ? -Infinity : b.start_block;
-            return aS - bS;
-        });
+        group.sort(function (a, b) { return effStart(a) - effStart(b); });
         for (var i = 0; i < group.length; i++) {
             for (var j = i + 1; j < group.length; j++) {
                 (function (a, b) {
                     test('4-windows', 'No overlap: ' + key + ' (' + a.species + ' #' + a.card_id + ' vs ' + b.species + ' #' + b.card_id + ')', function () {
-                        var bStart = b.start_block == null ? -Infinity : b.start_block;
-                        var aEnd = a.end_block == null ? Infinity : a.end_block;
+                        var bStart = effStart(b);
+                        var aEnd = effEnd(a);
                         if (bStart <= aEnd) throw new Error('Overlap: "' + a.species + '" ends at ' + aEnd + ' but "' + b.species + '" starts at ' + bStart);
                     });
                 })(group[i], group[j]);
@@ -214,8 +215,8 @@ function testGenerationWindows(cfg) {
         for (var i = 0; i + 1 < group.length; i++) {
             (function (a, b) {
                 test('4-windows', 'No gap: ' + key + ' (' + a.species + ' -> ' + b.species + ')', function () {
-                    var aEnd = a.end_block == null ? Infinity : a.end_block;
-                    var bStart = b.start_block == null ? -Infinity : b.start_block;
+                    var aEnd = effEnd(a);
+                    var bStart = effStart(b);
                     if (Number.isFinite(aEnd) && Number.isFinite(bStart) && bStart > aEnd + 1) {
                         throw new Error('Gap from ' + (aEnd + 1) + ' to ' + (bStart - 1));
                     }
@@ -223,6 +224,50 @@ function testGenerationWindows(cfg) {
             })(group[i], group[i + 1]);
         }
     }
+}
+
+// ---------------------------------------------------------------------------
+// 8) Generations (block-window inheritance)
+// ---------------------------------------------------------------------------
+function testGenerations(cfg) {
+    console.log('\n-- Generation block windows --------------------------------');
+    const CardResolver = require('./card-resolver.js');
+    // Synthetic config to exercise the per-field override semantics in isolation.
+    const sc = { generations: [{ name: 'TestGen', number: 0, start_block: 100, end_block: 200 }] };
+    function win(card) { return CardResolver.effectiveBlockWindow(card, sc); }
+
+    test('8-generations', 'card with no blocks inherits generation window', function () {
+        var w = win({ generation: 'TestGen' });
+        if (w.start !== 100 || w.end !== 200) throw new Error('got ' + JSON.stringify(w));
+    });
+    test('8-generations', 'card start_block overrides generation start only', function () {
+        var w = win({ generation: 'TestGen', start_block: 150 });
+        if (w.start !== 150 || w.end !== 200) throw new Error('got ' + JSON.stringify(w));
+    });
+    test('8-generations', 'card end_block overrides generation end only', function () {
+        var w = win({ generation: 'TestGen', end_block: 120 });
+        if (w.start !== 100 || w.end !== 120) throw new Error('got ' + JSON.stringify(w));
+    });
+    test('8-generations', 'card blocks fully override generation', function () {
+        var w = win({ generation: 'TestGen', start_block: 5, end_block: 10 });
+        if (w.start !== 5 || w.end !== 10) throw new Error('got ' + JSON.stringify(w));
+    });
+    test('8-generations', 'unknown/absent generation is unbounded', function () {
+        var w1 = win({ generation: 'Nope' });
+        var w2 = win({});
+        if (w1.start !== -Infinity || w1.end !== Infinity) throw new Error('unknown gen: ' + JSON.stringify(w1));
+        if (w2.start !== -Infinity || w2.end !== Infinity) throw new Error('no gen: ' + JSON.stringify(w2));
+    });
+    test('8-generations', 'config generations exist and ascend by number', function () {
+        if (!Array.isArray(cfg.generations)) throw new Error('no generations array in config');
+        var last = -Infinity;
+        cfg.generations.forEach(function (g) {
+            if (g.number != null) {
+                if (g.number <= last) throw new Error('generation numbers not strictly ascending at ' + g.name);
+                last = g.number;
+            }
+        });
+    });
 }
 
 // ---------------------------------------------------------------------------
@@ -366,6 +411,7 @@ async function main() {
     testStructuralIntegrity();
     testCardIdentity(cfg, snapshot);
     testGenerationWindows(cfg);
+    testGenerations(cfg);
     testGenericCards(cfg);
     testRABD(cfg);
     await runSnapshotTests(cfg, snapshot);

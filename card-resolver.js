@@ -67,6 +67,38 @@
         return out;
     }
 
+    // ---------------------------------------------------------------------------
+    // Generation block windows — a card may omit its own start_block/end_block and
+    // instead inherit the window of its generation (config.generations[]). Cards
+    // reference a generation by name via `generation`. Precedence is per-field: a
+    // card's own start_block/end_block wins when set, otherwise the generation's
+    // value supplies the bound, otherwise the window is unbounded. This lets new
+    // eras retire/replace cards without repeating the same blocks on every card.
+    // ---------------------------------------------------------------------------
+    function generationLookup(config) {
+        const gens = (config && Array.isArray(config.generations)) ? config.generations : [];
+        const byName = {};
+        for (let i = 0; i < gens.length; i++) {
+            const g = gens[i];
+            if (g && g.name != null) byName[g.name] = g;
+        }
+        return byName;
+    }
+
+    // Returns { start, end } as numbers; unbounded sides are -Infinity / Infinity.
+    function effectiveBlockWindow(card, config) {
+        card = card || {};
+        const byName = generationLookup(config);
+        const gen = (card.generation != null) ? (byName[card.generation] || null) : null;
+        const start = card.start_block != null
+            ? card.start_block
+            : (gen && gen.start_block != null ? gen.start_block : -Infinity);
+        const end = card.end_block != null
+            ? card.end_block
+            : (gen && gen.end_block != null ? gen.end_block : Infinity);
+        return { start: start, end: end };
+    }
+
     // Given the originally-resolved rarity + global slotPick + optional RABD
     // constraints, return the effective (rarity, slot) a burner actually receives,
     // or null when the burn clears no rarity's minimum at all.
@@ -259,13 +291,12 @@
 
         // Step 3 — Resolve the card for the effective slot at the winning block.
 
-        const active = classCards.find(c =>
-            !c.is_generic &&
-            c.rarity === effRarity &&
-            c.slot === effSlot &&
-            (c.start_block == null || blockNum >= c.start_block) &&
-            (c.end_block == null || blockNum <= c.end_block)
-        );
+        const active = classCards.find(c => {
+            if (c.is_generic) return false;
+            if (c.rarity !== effRarity || c.slot !== effSlot) return false;
+            const win = effectiveBlockWindow(c, config);
+            return blockNum >= win.start && blockNum <= win.end;
+        });
 
         if (active) {
             return { status: 'released', className, rarity: effRarity, slot: effSlot, slotPick, card: active, cascade: eff ? eff.note : null };
@@ -354,6 +385,6 @@
         return awards;
     }
 
-    return { hashForSerial, resolveCardForBlock, findBurnWinners, deriveBurnAwards, getSlotLayoutForBlock, DEFAULT_RARITY_SLOT_COUNTS, RARITY_WEIGHT };
+    return { hashForSerial, resolveCardForBlock, findBurnWinners, deriveBurnAwards, getSlotLayoutForBlock, effectiveBlockWindow, DEFAULT_RARITY_SLOT_COUNTS, RARITY_WEIGHT };
 }));
 
