@@ -1,10 +1,42 @@
 const STEEM_API_URL = 'https://api.steemit.com';
 
+// Steem Keychain's content script only runs on pages matching its manifest:
+//   https://*/*   http://0.0.0.0:1337/*
+// (Remlaps' fork drops the upstream `http://*/*` match, so it does NOT inject into
+//  http on port 80, nor http://localhost / 127.0.0.1 on ANY port, nor file://.)
+// It also only runs on navigation, so access granted after the page loaded needs a
+// reload. That's the #1 reason `window.steem_keychain` is missing.
+const KEYCHAIN_MISSING_MSG =
+    'Steem Keychain was not detected. Confirm the extension is installed and enabled for this site. '
+    + 'It only injects into https:// pages or http://0.0.0.0:1337/ (literally 0.0.0.0 on port 1337). '
+    + 'It does NOT inject on file://, http://localhost, or other local ports. '
+    + 'Reload the page after switching URLs or after granting the site permission.';
+
+async function detectSteemKeychain(timeoutMs = 4000) {
+    const present = () => (typeof window !== 'undefined' && !!window.steem_keychain);
+    if (present()) return window.steem_keychain;
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+        if (present()) return window.steem_keychain;
+        await new Promise(r => setTimeout(r, 150));
+    }
+    // Diagnostic: print the current origin so it's clear *why* injection didn't
+    // happen (e.g. file://, or a localhost port Keychain ignores).
+    try {
+        const l = window.location;
+        console.warn('[animalCards] Steem Keychain not injected. Current origin: ' +
+            l.protocol + '//' + l.hostname + (l.port ? ':' + l.port : '') +
+            ' — your fork injects only into https://*/* and http://0.0.0.0:1337/*');
+    } catch (e) { /* ignore */ }
+    return null;
+}
+
 class BlockchainAPI {
     constructor() {
         this.cardsConfig = [];
         this.classWeights = [];
         this.classOrder = [];
+        this._blockBurnsCache = new Map();
         this.loadConfig();
     }
 
@@ -134,6 +166,263 @@ class BlockchainAPI {
     getEffectiveMinBurnsSBD(blockNum) {
         if (!this.rawConfig) return null;
         return CardDifficulty.effectiveMinBurnsSBD(blockNum, this.rawConfig);
+    }
+
+    // --- Card Claiming & Linked List Methods ------------------------------------
+
+    // The custom_json id used for all animalCards claim operations. Kept in one
+    // place so the broadcast and read paths can never drift apart.
+    // (Steem caps custom_json ids around 32 chars; this is 17.)
+    get CLAIM_JSON_ID() {
+        return 'animalcards_claim';
+    }
+
+    // Broadcast a card claim as a custom_json transaction signed by the account's
+    // posting authority via the Steem Keychain browser extension.
+    //
+    // claimData: { card_id, serial, prev: { block_number, tx_index } | null }
+    // Returns:   { tx_id } — the broadcast transaction id. Keychain's result only
+    //            reports the tx id; its reference block is NOT the inclusion block,
+    //            so use waitForClaim() to learn the authoritative block/tx index.
+    async broadcastClaim(account, claimData, signingKeyOrMethod) {
+        const jsonPayload = JSON.stringify({
+            v: 1,
+            action: 'claim_card',
+            card_id: claimData.card_id,
+            serial: claimData.serial,
+            prev: claimData.prev || null
+        });
+
+        if (signingKeyOrMethod && signingKeyOrMethod !== 'keychain') {
+            // Raw posting-key signing is out of scope for the browser flow: the
+            // Keychain extension never exposes the key, which is the safe default.
+            throw new Error('Raw posting key signing is not yet supported. Please use Steem Keychain.');
+        }
+
+        const keychain = await detectSteemKeychain();
+        if (!keychain) throw new Error(KEYCHAIN_MISSING_MSG);
+
+        return new Promise((resolve, reject) => {
+            keychain.requestCustomJson(
+                account,
+                this.CLAIM_JSON_ID,
+                'Posting',
+                jsonPayload,
+                `Claim Animal Card #${claimData.card_id} (Serial: ${claimData.serial})`,
+                (response) => {
+                    if (response && response.success && response.result) {
+                        resolve({ tx_id: response.result.id || '' });
+                    } else {
+                        reject(new Error((response && response.message) || 'Steem Keychain signature rejected or failed.'));
+                    }
+                }
+            );
+        });
+    }
+
+    // Normalize a raw account-history transaction + its parsed claim json into a
+    // claim node that knows its own on-chain location (block + transaction index).
+    _claimFromTx(tx, data) {
+        return {
+            v: data.v,
+            action: data.action,
+            card_id: data.card_id,
+            serial: data.serial,
+            prev: data.prev || null,
+            block_number: tx.block,
+            tx_index: tx.trx_num,
+            trx_id: tx.trx_id,
+            timestamp: tx.timestamp
+        };
+    }
+
+    // Locate the newest claim (the head of the singly-linked list) for an account.
+    // Pages the account history newest→oldest and stops at the FIRST claim op it
+    // finds — so we only scan back as far as the most recent claim. This is the
+    // single scan required; everything older is recovered by walking `prev` links.
+    async findLatestClaim(account) {
+        let start = -1;
+        let limit = 100;
+        // Safety cap on how far back we page. Claims are a new feature, so a
+        // recent claim (or none at all) is found well within this budget. Keeping
+        // it bounded prevents a long account history from forcing a full scan.
+        const MAX_PAGES = 100;
+        for (let pages = 0; pages < MAX_PAGES; pages++) {
+            const result = await this.callSteem('condenser_api.get_account_history', [account, start, limit]);
+            if (!Array.isArray(result) || result.length === 0) break;
+
+            // Pages come back ascending (oldest→newest); walk newest→oldest so the
+            // first claim we hit is the most recent one (the head).
+            for (let i = result.length - 1; i >= 0; i--) {
+                const tx = result[i][1];
+                const op = tx.op;
+                if (!op || op[0] !== 'custom_json') continue;
+                const val = op[1];
+                if (!val || val.id !== this.CLAIM_JSON_ID) continue;
+
+                let data;
+                try { data = JSON.parse(val.json); } catch (e) { continue; }
+                if (!data || data.action !== 'claim_card') continue;
+
+                return this._claimFromTx(tx, data);
+            }
+
+            const firstSeq = result[0][0];
+            if (firstSeq === 0) break;
+            start = firstSeq - 1;
+            if (start < limit) limit = start;
+            if (limit <= 0) break;
+        }
+        return null;
+    }
+
+    // Poll until a just-broadcast claim (matched by transaction id) appears in the
+    // account's history, then return its authoritative claim node (block + tx index).
+    // Keychain's callback only reports the tx id — the reference block it signs with
+    // is NOT the block the transaction actually lands in — so this re-read is what
+    // lets the linked list point at real block/tx locations.
+    async waitForClaim(account, txId, timeoutMs = 20000, intervalMs = 1500) {
+        if (!txId) return null;
+        const deadline = Date.now() + timeoutMs;
+        while (Date.now() < deadline) {
+            const head = await this.findLatestClaim(account);
+            if (head && head.trx_id === txId) return head;
+            await new Promise(r => setTimeout(r, intervalMs));
+        }
+        return null;
+    }
+
+    // Fetch a single claim op from its on-chain block + transaction index.
+    async fetchClaimAt(account, blockNumber, txIndex) {
+        const block = await this.getBlock(blockNumber);
+        if (!block || !Array.isArray(block.transactions)) return null;
+        const txn = block.transactions[txIndex];
+        if (!txn || !Array.isArray(txn.operations)) return null;
+
+        for (const op of txn.operations) {
+            if (!op || op[0] !== 'custom_json') continue;
+            const val = op[1];
+            if (!val || val.id !== this.CLAIM_JSON_ID) continue;
+            if (!Array.isArray(val.required_posting_auths) || val.required_posting_auths.indexOf(account) === -1) continue;
+
+            let data;
+            try { data = JSON.parse(val.json); } catch (e) { return null; }
+            if (!data || data.action !== 'claim_card') return null;
+            return {
+                ...data,
+                block_number: blockNumber,
+                tx_index: txIndex,
+                trx_id: txn.transaction_id || '',
+                timestamp: block.timestamp
+            };
+        }
+        return null;
+    }
+
+    // Fetch every transfer to `null` in a single block, paginating the null account
+    // history newest→oldest and stopping once past the block. Cached per block so
+    // verifying several claims from the same block doesn't re-scan. This mirrors the
+    // derivation the leaderboard/search use to decide who earned a card.
+    async fetchBlockBurns(blockNum) {
+        if (this._blockBurnsCache.has(blockNum)) return this._blockBurnsCache.get(blockNum);
+        const burns = [];
+        let start = -1;
+        let limit = 100;
+        const MAX_PAGES = 5000;
+        let gonePast = false;
+        let pages = 0;
+        while (!gonePast && pages < MAX_PAGES) {
+            pages++;
+            const result = await this.callSteem('condenser_api.get_account_history', ['null', start, limit]);
+            if (!Array.isArray(result) || result.length === 0) break;
+            for (let i = result.length - 1; i >= 0; i--) {
+                const item = result[i][1];
+                if (typeof item.block === 'number' && item.block < blockNum) { gonePast = true; break; }
+                if (item.block !== blockNum) continue;
+                const op = item.op;
+                if (!op || op[0] !== 'transfer') continue;
+                const params = op[1];
+                if (!params || params.to !== 'null' || typeof params.amount !== 'string') continue;
+                const parts = params.amount.split(' ');
+                if (parts.length !== 2 || (parts[1] !== 'STEEM' && parts[1] !== 'SBD')) continue;
+                burns.push({ account: params.from, block: blockNum, asset: parts[1], amount: parseFloat(parts[0]), trxId: item.trx_id });
+            }
+            if (gonePast) break;
+            const firstSeq = result[0][0];
+            if (firstSeq === 0) break;
+            start = firstSeq - 1;
+            if (start < limit) limit = start;
+            if (limit <= 0) break;
+        }
+        this._blockBurnsCache.set(blockNum, burns);
+        return burns;
+    }
+
+    // Owner-only enforcement: true if `account` is a derived owner of `serial`
+    // under the configured award_mode. Re-derives the block's burns and runs the
+    // engine's award policy, so a claim whose signer never actually earned that
+    // serial is rejected. This is the client-side anti-abuse check; full trust
+    // also needs a verifier/indexer (see docs/decisions/0007).
+    async isClaimOwner(account, serial) {
+        const parts = String(serial).split('.');
+        const blockNum = parseInt(parts[0], 10);
+        if (isNaN(blockNum)) return false;
+        const burns = await this.fetchBlockBurns(blockNum);
+        const mode = (this.rawConfig && this.rawConfig.award_mode) || 'all_burns';
+        const awards = CardResolver.deriveBurnAwards(burns, { mode });
+        const acct = String(account).toLowerCase();
+        return awards.some(a =>
+            String(a.serial) === String(serial) &&
+            String(a.account).toLowerCase() === acct
+        );
+    }
+
+    // Walk the singly-linked claim list from head → tail by following each node's
+    // `prev` pointer, filtering to VALID claims only (owner-only + claim-once).
+    // Returns verified claims oldest→newest. The single head lookup is the only
+    // account-history scan; older claims are recovered by walking `prev` links.
+    async walkClaimChain(account, head) {
+        // 1) Reconstruct the raw chain head→tail (newest→oldest).
+        const nodes = [];
+        const seen = new Set();
+        let node = head;
+        while (node) {
+            const key = `${node.block_number}:${node.tx_index}`;
+            if (seen.has(key)) break; // cycle guard — never loop on a corrupt list
+            seen.add(key);
+            nodes.push(node);
+
+            const prev = node.prev;
+            if (!prev || prev.block_number == null || prev.tx_index == null) break;
+            node = await this.fetchClaimAt(account, prev.block_number, prev.tx_index);
+        }
+
+        // 2) Enforce owner-only + claim-once. Walk oldest→newest so the EARLIEST
+        //    valid claim wins; a forged claim is skipped and cannot block a later
+        //    legitimate one.
+        const chain = [];
+        const seenSerial = new Set();
+        for (let i = nodes.length - 1; i >= 0; i--) {
+            const n = nodes[i];
+            const s = String(n.serial);
+            if (seenSerial.has(s)) continue;
+            if (!(await this.isClaimOwner(account, n.serial))) continue;
+            seenSerial.add(s);
+            chain.push(n);
+        }
+        return chain;
+    }
+
+    // Convenience: find the head, then walk the whole chain in one call.
+    async getClaimChain(account) {
+        const head = await this.findLatestClaim(account);
+        if (!head) return [];
+        return await this.walkClaimChain(account, head);
+    }
+
+    // The most recent claim node (the head of the linked list), or null if none.
+    async getLatestClaimHead(account) {
+        return await this.findLatestClaim(account);
     }
 
     // Current chain head block via dynamic global properties.

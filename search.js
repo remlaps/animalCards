@@ -370,12 +370,19 @@ document.addEventListener('DOMContentLoaded', async () => {
             // Normalize each won card into a renderable item.
             const normalizeCard = (m) => {
                 if (m.status === 'none') {
-                    return { isPlaceholder: true, species: `${m.className} — placeholder`, cls: m.className, rarity: m.rarity || '', image_url: null, is_generic: false, generation: '', photo_credit: '', account: m.account, serial: m.serial, timestamp: m.timestamp, trx_id: m.trx_id, generic_reason: m.generic_reason || null };
+                    return { isPlaceholder: true, species: `${m.className} — placeholder`, cls: m.className, rarity: m.rarity || '', image_url: null, is_generic: false, generation: '', photo_credit: '', account: m.account, serial: m.serial, timestamp: m.timestamp, trx_id: m.trx_id, generic_reason: m.generic_reason || null, card_id: null };
                 }
                 const rarity = m.status === 'generic' ? (m.rarity || m.card.rarity) : m.card.rarity;
-                return { isPlaceholder: false, species: m.card.species, cls: m.card.class, rarity, image_url: m.card.image_url, is_generic: m.card.is_generic, reproduction: m.card.reproduction, generation: m.card.generation, photo_credit: m.card.photo_credit, account: m.account, serial: m.serial, timestamp: m.timestamp, trx_id: m.trx_id, generic_reason: m.generic_reason || null };
+                return { isPlaceholder: false, species: m.card.species, cls: m.card.class, rarity, image_url: m.card.image_url, is_generic: m.card.is_generic, reproduction: m.card.reproduction, generation: m.card.generation, photo_credit: m.card.photo_credit, account: m.account, serial: m.serial, timestamp: m.timestamp, trx_id: m.trx_id, generic_reason: m.generic_reason || null, card_id: m.card.card_id };
             };
             const displayCards = wonCards.map(normalizeCard);
+
+            // ---- Card claiming ----------------------------------------------------
+            // Claim status is loaded in the BACKGROUND (see the non-blocking loader
+            // near the end of this submit handler) so it never delays showing the
+            // resolved cards. The grid renders first with every card unclaimed, then
+            // badges flip to "Claimed" once the chain has been read off-chain.
+            const claimedSerials = new Set();
 
             const searchFilters = document.getElementById('search-filters');
             const viewToggle = document.getElementById('view-toggle');
@@ -467,6 +474,67 @@ const verifyBadge = (c) => `<span class="verify-badge" title="Hash: ${c.trx_id}"
                 ? CardExport.downloadButton(c, { kind: 'earned' })
                 : '';
 
+            // ---- Claim helpers ----------------------------------------------------
+            // Serials in `serials` that are not yet claimed on-chain.
+            const unclaimed = (serials) => serials.filter(s => !claimedSerials.has(String(s)));
+
+            // HTML for the claim control shown on a rendered card (or '' for
+            // placeholders, which have no released card to register).
+            const claimButtonHtml = (c, serials) => {
+                if (c.isPlaceholder || c.card_id == null) return '';
+                const pending = unclaimed(serials);
+                if (pending.length === 0) {
+                    return '<span class="claimed-badge card-export-ctl" title="Claimed on-chain">✓ Claimed</span>';
+                }
+                const label = pending.length === 1 ? 'Claim' : `Claim ×${pending.length}`;
+                return `<button type="button" class="claim-btn card-export-ctl" data-claim title="Claim to @${c.account} via Steem Keychain">${label}</button>`;
+            };
+
+            // Claim a list of serials (all sharing `cardId`), chaining each new claim
+            // to the previous one's block + transaction index. After each broadcast we
+            // re-read the account's newest claim to learn the block/tx location, since
+            // Keychain only reports the tx id. Returns the number of serials claimed.
+            const claimSerials = async (cardId, serials) => {
+                const pending = serials.filter(s => !claimedSerials.has(String(s)));
+                if (pending.length === 0) return 0;
+
+                if (!(await detectSteemKeychain())) {
+                    throw new Error(KEYCHAIN_MISSING_MSG);
+                }
+
+                let prev = null;
+                try {
+                    const head = await api.getLatestClaimHead(account);
+                    if (head) prev = { block_number: head.block_number, tx_index: head.tx_index };
+                } catch (e) {
+                    throw new Error('Could not read your claim history: ' + ((e && e.message) || e));
+                }
+
+                let claimed = 0;
+                for (const serial of pending) {
+                    // Refuse to broadcast a claim for a serial this account didn't
+                    // actually earn (owner-only enforcement at write time). Fail
+                    // closed: if ownership can't be verified, we don't claim.
+                    let owner;
+                    try {
+                        owner = await api.isClaimOwner(account, serial);
+                    } catch (e) {
+                        throw new Error(`Could not verify ownership of serial ${serial}: ${(e && e.message) || e}`);
+                    }
+                    if (!owner) {
+                        throw new Error(`Refusing to claim serial ${serial} — @${account} is not its derived owner.`);
+                    }
+
+                    const res = await api.broadcastClaim(account, { card_id: cardId, serial: String(serial), prev }, 'keychain');
+                    // Wait for inclusion so the next link points at the real block/tx.
+                    const node = await api.waitForClaim(account, res && res.tx_id);
+                    if (node) prev = { block_number: node.block_number, tx_index: node.tx_index };
+                    claimedSerials.add(String(serial));
+                    claimed++;
+                }
+                return claimed;
+            };
+
 
             const renderCardEl = (c, count, serials) => {
                 const cardEl = document.createElement('div');
@@ -514,8 +582,26 @@ const verifyBadge = (c) => `<span class="verify-badge" title="Hash: ${c.trx_id}"
                                     ${showCount ? '' : timeSpan}
                                     ${verifyBadge(c)}
                                     ${dlButton(c)}
+                                    ${claimButtonHtml(c, serials)}
                                 </div>
                             </div>`;
+                }
+
+                // Wire this card's claim button (placeholders have none).
+                const claimBtn = cardEl.querySelector('.claim-btn');
+                if (claimBtn) {
+                    claimBtn.addEventListener('click', async () => {
+                        if (claimBtn.disabled) return;
+                        claimBtn.disabled = true;
+                        try {
+                            await claimSerials(c.card_id, serials);
+                            renderGrid(); // refresh badges/buttons across the grid
+                        } catch (err) {
+                            console.error(err);
+                            if (typeof alert === 'function') alert('Claim failed: ' + ((err && err.message) || err));
+                            claimBtn.disabled = false;
+                        }
+                    });
                 }
                 return cardEl;
             };
@@ -604,6 +690,44 @@ const verifyBadge = (c) => `<span class="verify-badge" title="Hash: ${c.trx_id}"
                 filterGeneration.value = '';
                 renderGrid();
             });
+
+            // "Claim All" — claim every unclaimed non-placeholder card in this search.
+            const claimAllBtn = document.getElementById('claim-all');
+            if (claimAllBtn) {
+                claimAllBtn.addEventListener('click', async () => {
+                    const pendingCards = displayCards.filter(c => !c.isPlaceholder && c.card_id != null && unclaimed([c.serial]).length > 0);
+                    const pendingCount = pendingCards.reduce((n, c) => n + unclaimed([c.serial]).length, 0);
+                    if (pendingCount === 0) {
+                        if (typeof alert === 'function') alert('No unclaimed cards to claim.');
+                        return;
+                    }
+                    if (!(await detectSteemKeychain())) {
+                        if (typeof alert === 'function') alert(KEYCHAIN_MISSING_MSG);
+                        return;
+                    }
+                    if (typeof confirm === 'function' && !confirm(`Claim ${pendingCount} card(s) to @${account}? This broadcasts one transaction per card via Steem Keychain.`)) {
+                        return;
+                    }
+
+                    const label = claimAllBtn.textContent;
+                    claimAllBtn.disabled = true;
+                    let done = 0;
+                    try {
+                        for (const c of pendingCards) {
+                            done += await claimSerials(c.card_id, [c.serial]);
+                            claimAllBtn.textContent = `Claimed ${done}/${pendingCount}...`;
+                        }
+                        if (typeof alert === 'function') alert(`Claimed ${done} card(s).`);
+                    } catch (err) {
+                        console.error(err);
+                        if (typeof alert === 'function') alert('Claim All failed: ' + ((err && err.message) || err));
+                    } finally {
+                        claimAllBtn.disabled = false;
+                        claimAllBtn.textContent = label;
+                        renderGrid();
+                    }
+                });
+            }
             renderSummary();
 
             if (wonCards.length === 0) {
@@ -614,6 +738,22 @@ const verifyBadge = (c) => `<span class="verify-badge" title="Hash: ${c.trx_id}"
                 searchFilters.style.display = 'flex';
                 renderGrid();
             }
+
+            // Load claim status in the background so the resolved-card grid never
+            // waits on account-history scanning. When it finishes, mark each claimed
+            // serial and re-render the badges (guarded against stale searches).
+            (async () => {
+                try {
+                    const chain = await api.getClaimChain(account);
+                    if (lastAccount !== account) return; // a newer search superseded this one
+                    for (const node of chain) {
+                        if (node && node.serial != null) claimedSerials.add(String(node.serial));
+                    }
+                    renderGrid();
+                } catch (e) {
+                    console.warn('Could not load claim history for @' + account, e);
+                }
+            })();
 
             loading.style.display = 'none';
             content.style.display = 'block';
