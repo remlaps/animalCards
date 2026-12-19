@@ -14,6 +14,18 @@
         .gallery-header p { color: var(--text-secondary); font-size: 1.05rem; max-width: 640px; margin: 0 auto 0.5rem; }
         .gallery-toolbar { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; align-items: center; margin-bottom: 2rem; }
         .gallery-count { color: var(--text-secondary); font-size: 0.9rem; }
+        .gallery-generations { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--text-secondary); font-size: 0.9rem; }
+        .gallery-generations select {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--glass-border);
+            color: var(--text-primary);
+            padding: 0.6rem 1rem;
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 0.95rem;
+            cursor: pointer;
+        }
+        .gallery-generations select:focus { outline: 2px solid rgba(56, 189, 248, 0.6); outline-offset: 1px; }
         @media (max-width: 600px) { .gallery-header h2 { font-size: 1.5rem; } }
     </style>
 </head>
@@ -44,6 +56,10 @@
             <p>Every wildlife card in the current deck, ready to download as a standalone PNG for blog posts.</p>
         </div>
         <div class="gallery-toolbar">
+            <label class="gallery-generations" for="generation-select" title="Show one card generation at a time">
+                Generation
+                <select id="generation-select" aria-label="Select card generation"></select>
+            </label>
             <button type="button" id="download-all" class="btn btn-primary">Download all (ZIP)</button>
             <label class="store-images-toggle" title="Keep card images in your browser and load them from there first">
                 <input type="checkbox" data-store-images-toggle checked>
@@ -86,6 +102,7 @@
     <script src="vendor/jszip.min.js?v=1"></script>
     <script src="card-export.js?v=16"></script>
     <script src="vaas.js?v=6"></script>
+    <script src="generations.js?v=1"></script>
     <script>
         VAAS.init({
             scope: 'origin',
@@ -116,32 +133,52 @@
                 return (RARITY_RANK[r] != null) ? RARITY_RANK[r] : -1;
             }
 
+            function compareCards(a, b) {
+                var d = rank(b.rarity) - rank(a.rarity); // Mythic first
+                if (d !== 0) return d;
+                d = String(a.class || '').localeCompare(String(b.class || ''));
+                if (d !== 0) return d;
+                return String(a.species || '').localeCompare(String(b.species || ''));
+            }
+
+            // Generation helpers (list / live / fill / resolveLive) come from
+            // generations.js via the global CardGenerations.
+
+            // Render one generation (name null/'' renders every card).
+            function renderGeneration(name, grid) {
+                var cards = (!name)
+                    ? api.cardsConfig.slice()
+                    : api.cardsConfig.filter(function (c) { return c.generation === name; });
+                cards.sort(compareCards);
+
+                grid.innerHTML = '';
+                cards.forEach(function (card) {
+                    var el = CardExport.renderDeckCard(card);
+                    var attribution = el.querySelector('.card-attribution');
+                    if (attribution) attribution.title = beneficiaryTip(api, card.rarity);
+                    grid.appendChild(el);
+                });
+                document.getElementById('gallery-count').textContent = cards.length + ' card' + (cards.length === 1 ? '' : 's');
+                if (window.__cardImgInit) window.__cardImgInit(grid);
+            }
+
             async function loadGallery() {
                 var grid = document.getElementById('gallery-grid');
+                var select = document.getElementById('generation-select');
                 try {
-                    if (api.cardsConfig.length === 0) await api.loadConfig();
-                    var cards = api.cardsConfig.slice();
-                    cards.sort(function (a, b) {
-                        var d = rank(b.rarity) - rank(a.rarity); // Mythic first
-                        if (d !== 0) return d;
-                        d = String(a.class || '').localeCompare(String(b.class || ''));
-                        if (d !== 0) return d;
-                        return String(a.species || '').localeCompare(String(b.species || ''));
-                    });
-
-                    grid.innerHTML = '';
-                    cards.forEach(function (card) {
-                        var el = CardExport.renderDeckCard(card);
-                        var attribution = el.querySelector('.card-attribution');
-                        if (attribution) attribution.title = beneficiaryTip(api, card.rarity);
-                        grid.appendChild(el);
-                    });
-                    document.getElementById('gallery-count').textContent = cards.length + ' cards';
-                    if (window.__cardImgInit) window.__cardImgInit(grid);
+                    // Populate the menu (incl. "All Generations") and default to the
+                    // generation live on-chain right now.
+                    var name = await CardGenerations.resolveLive(api, select, { includeAll: true });
+                    if (name == null && select) select.style.display = 'none';
+                    renderGeneration(name, grid);
                 } catch (e) {
                     grid.innerHTML = '<div class="glass-panel" style="padding:2rem;text-align:center;color:#ef4444;"><p>Failed to load card deck: ' + e.message + '</p></div>';
                 }
             }
+
+            document.getElementById('generation-select').addEventListener('change', function () {
+                renderGeneration(this.value, document.getElementById('gallery-grid'));
+            });
 
             document.getElementById('download-all').addEventListener('click', function () {
                 var btn = this;

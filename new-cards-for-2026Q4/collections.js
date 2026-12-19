@@ -43,6 +43,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const rarityContainer = document.getElementById('rarity-collections');
     const classContainer = document.getElementById('class-collections');
     const deckContainer = document.getElementById('deck-collection');
+    const generationSelect = document.getElementById('collection-generation');
 
     renderDifficultyDashboard();
 
@@ -75,8 +76,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     });
 
-    // --- Build the "current deck" from cards-config.json ---
-    function buildDeck(cards) {
+    // --- Build the deck for one generation from cards-config.json ---
+    // genName: the generation to show (null/'' = all generations).
+    function buildDeck(cards, genName) {
         const deck = new Map();
         const byRarity = new Map();
         const byClass = new Map();
@@ -85,27 +87,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         const classes = Object.keys(api.classWeightsObj).sort((a, b) => a.localeCompare(b));
         classes.forEach(c => byClass.set(c, []));
 
-        // Rank generations chronologically by numeric `number` (not by name, whose
-        // alphabetical order does not match release order). A card whose generation
-        // is unknown ranks lowest, so a known-era card wins the slot on a tie/unknown.
-        const genNumber = new Map();
-        const gens = (api && api.rawConfig && api.rawConfig.generations) || [];
-        gens.forEach((g, i) => {
-            if (g && g.name != null) genNumber.set(g.name, typeof g.number === 'number' ? g.number : i);
-        });
-        const genRank = (card) => {
-            if (!card || card.generation == null) return -Infinity;
-            return genNumber.has(card.generation) ? genNumber.get(card.generation) : -Infinity;
-        };
-
         for (const card of cards) {
+            if (genName && card.generation !== genName) continue;
             if (card.is_generic) continue;
             if (!card.rarity || !card.class) continue;
-            const key = card.class + '|' + card.rarity + '|' + card.slot;
-            const existing = deck.get(key);
-            if (!existing || genRank(card) > genRank(existing)) {
-                deck.set(key, card);
-            }
+            // Key by card_id so cross-generation cards stay distinct (the
+            // "All Generations" view shows every generation's card separately).
+            deck.set(card.card_id, card);
         }
 
         for (const card of deck.values()) {
@@ -115,6 +103,133 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         return { deck, byRarity, byClass };
     }
+
+    // Owned state from the most recent search (so the generation switcher can
+    // re-render without re-scanning the chain).
+    let lastOwned = null;
+
+    // --- Generation switcher (shared logic in generations.js) ---
+    async function initGenerationSelect() {
+        await CardGenerations.resolveLive(api, document.getElementById('collection-generation'), { includeAll: true });
+    }
+    function renderCollectionCard(label, totalCards, ownedIds, allCardsInSet, fillClass) {
+        const ownedSerials = lastOwned.ownedSerials;
+        const ownedMaleIds = lastOwned.ownedMaleIds;
+        const ownedFemaleIds = lastOwned.ownedFemaleIds;
+        const earnedByCardId = lastOwned.earnedByCardId;
+        const owned = allCardsInSet.filter(c => ownedIds.has(c.card_id));
+        collOwnedMap[label] = owned.map(function (c) { return earnedByCardId.get(c.card_id); }).filter(Boolean);
+        const pct = totalCards > 0 ? Math.round(owned.length / totalCards * 100) : 0;
+
+        // Total physical cards owned in this set (counting duplicate copies).
+        const ownedTotal = owned.reduce((sum, c) => sum + (ownedSerials.get(c.card_id) || []).length, 0);
+
+        // Sex breakdown: only species with distinct sexes count toward the
+        // Male/Female targets (unsexed/sex-changing species never get a label).
+        const sexed = allCardsInSet.filter(c => cardIsSexed(c));
+        const maleOwned = sexed.filter(c => ownedMaleIds.has(c.card_id));
+        const femaleOwned = sexed.filter(c => ownedFemaleIds.has(c.card_id));
+        const malePct = sexed.length > 0 ? Math.round(maleOwned.length / sexed.length * 100) : 0;
+        const femalePct = sexed.length > 0 ? Math.round(femaleOwned.length / sexed.length * 100) : 0;
+
+        // Sex-status table: one row per card, owned first, then missing.
+        const cell = (held, applicable) => applicable
+            ? (held ? '<span class="sex-yes">✓</span>' : '<span class="sex-no">✗</span>')
+            : '<span class="sex-na">—</span>';
+        const gensInSet = new Set(allCardsInSet.map(c => c.generation).filter(Boolean));
+        const showGeneration = gensInSet.size > 1;
+        const rowHtml = (c) => {
+            const isOwned = ownedIds.has(c.card_id);
+            const sexable = cardIsSexed(c);
+            const genTag = (showGeneration && c.generation)
+                ? ' <span style="color:var(--text-secondary);font-size:0.72rem;">(' + c.generation + ')</span>'
+                : '';
+            return '<tr class="' + (isOwned ? '' : 'sex-row-missing') + '">' +
+                '<td class="sex-species">' + c.species + genTag + '</td>' +
+                '<td>' + cell(isOwned, true) + '</td>' +
+                '<td>' + cell(ownedMaleIds.has(c.card_id), sexable) + '</td>' +
+                '<td>' + cell(ownedFemaleIds.has(c.card_id), sexable) + '</td>' +
+            '</tr>';
+        };
+        const missing = allCardsInSet.filter(c => !ownedIds.has(c.card_id));
+        const ordered = owned.concat(missing);
+        const tableHtml = ordered.length > 0
+            ? '<table class="coll-sex-table"><thead><tr>' +
+                '<th>Species</th><th title="Any copy owned">Any</th>' +
+                '<th title="A male copy is owned">♂ Male</th><th title="A female copy is owned">♀ Female</th>' +
+              '</tr></thead><tbody>' + ordered.map(rowHtml).join('') + '</tbody></table>'
+            : '<span style="color:var(--text-secondary);font-style:italic;">No cards in this collection</span>';
+
+        const toggleHtml = '<details class="coll-details">' +
+            '<summary>Show cards ▼</summary>' +
+            tableHtml + '</details>';
+
+        // Male/Female mini progress bars (only when the set has sexed cards).
+        const sexBars = sexed.length > 0
+            ? '<div class="coll-card-sub" style="margin-top:0.6rem;">♂ Males: ' + maleOwned.length + ' / ' + sexed.length + ' (' + malePct + '%)</div>' +
+              '<div class="coll-progress-bar-bg"><div class="coll-progress-bar-fill" style="width:' + malePct + '%;background:#3b82f6;"></div></div>' +
+              '<div class="coll-card-sub" style="margin-top:0.6rem;">♀ Females: ' + femaleOwned.length + ' / ' + sexed.length + ' (' + femalePct + '%)</div>' +
+              '<div class="coll-progress-bar-bg"><div class="coll-progress-bar-fill" style="width:' + femalePct + '%;background:#ec4899;"></div></div>'
+            : '';
+
+        return '<div class="coll-card">' +
+            '<div class="coll-card-header"><span>' + label + '</span>' +
+            '<span style="display:inline-flex;align-items:center;gap:0.6rem;">' +
+            '<span style="font-size:0.9rem;">' + owned.length + ' / ' + totalCards + '</span>' +
+            '<span style="font-size:0.9rem;color:var(--text-secondary);">' + ownedTotal + ' total</span>' +
+            (owned.length > 0 ? '<button type="button" class="card-download-btn" data-coll-download data-coll-label="' + label + '">Download (' + owned.length + ')</button>' : '') +
+            '</span></div>' +
+            '<div class="coll-card-sub">' + pct + '% complete</div>' +
+            '<div class="coll-progress-bar-bg"><div class="coll-progress-bar-fill ' + fillClass + '" style="width:' + pct + '%;"></div></div>' +
+            sexBars +
+            toggleHtml + '</div>';
+    }
+
+    // Render the deck / rarity / class collections for one generation.
+    function renderCollections(genName) {
+        if (!lastOwned) return;
+        const { deck, byRarity, byClass } = buildDeck(api.cardsConfig, genName);
+        collOwnedMap = {};
+        const allDeckCards = Array.from(deck.values());
+        // Scoped "Cards collected" counts for the selected generation.
+        let scopedUnique = 0, scopedTotal = 0;
+        for (const c of allDeckCards) {
+            const serials = lastOwned.ownedSerials.get(c.card_id);
+            if (serials) { scopedUnique++; scopedTotal += serials.length; }
+        }
+        const countsEl = document.getElementById('collection-counts');
+        if (countsEl) {
+            countsEl.innerHTML = (genName ? genName : 'All Generations') + ' — Cards collected: <strong>' + scopedTotal + '</strong> total &middot; <strong>' + scopedUnique + '</strong> unique';
+        }
+        deckContainer.innerHTML = renderCollectionCard('All Cards', allDeckCards.length, lastOwned.ownedCardIds, allDeckCards, 'fill-Deck');
+
+        const rarities = ['Common', 'Rare', 'Epic', 'Legendary', 'Mythic'];
+        rarityContainer.innerHTML = '';
+        for (const r of rarities) {
+            const cardsInRarity = byRarity.get(r) || [];
+            if (cardsInRarity.length === 0) continue;
+            rarityContainer.innerHTML += renderCollectionCard(r, cardsInRarity.length, lastOwned.ownedCardIds, cardsInRarity, 'fill-' + r);
+        }
+
+        const classOrder = Object.keys(api.classWeightsObj).sort((a, b) => a.localeCompare(b));
+        classContainer.innerHTML = '';
+        for (const cls of classOrder) {
+            const cardsInClass = byClass.get(cls) || [];
+            if (cardsInClass.length === 0) continue;
+            const fillKey = 'fill-' + cls.replace(/[^a-zA-Z]/g, '');
+            classContainer.innerHTML += renderCollectionCard(cls, cardsInClass.length, lastOwned.ownedCardIds, cardsInClass, fillKey);
+        }
+
+        if (rarityContainer.children.length === 0 && classContainer.children.length === 0) {
+            rarityContainer.innerHTML = '<div class="coll-empty">No cards found in the current deck for this account.</div>';
+        }
+    }
+
+    if (generationSelect) {
+        generationSelect.addEventListener('change', function () { renderCollections(this.value); });
+    }
+    initGenerationSelect();
+
 form.addEventListener('submit', async (e) => {
         e.preventDefault();
         const account = accountInput.value.trim().toLowerCase();
@@ -238,8 +353,7 @@ form.addEventListener('submit', async (e) => {
                 for (const c of cards) wonCards.push(c);
             }
 
-            // --- Build deck and compute collections ---
-            const { deck, byRarity, byClass } = buildDeck(api.cardsConfig);
+            // --- Deck is built per generation at render time (see renderCollections) ---
 
             const ownedCardIds = new Set();
             const ownedSerials = new Map();
@@ -335,103 +449,20 @@ form.addEventListener('submit', async (e) => {
                     ' | Consecutive since ' + formatGMT(streakResult.days[0]) + '</div>'
                     : '<div class="coll-streak-days">No consecutive daily wins found \u2014 check back after a win</div>');
 
-            // Show the account's total card count alongside the unique card count.
-            streakSection.innerHTML += '<div class="coll-streak-days" style="margin-top:0.5rem;">Cards collected: <strong>' +
-                totalCards + ' total</strong> &middot; <strong>' + uniqueCards + ' unique</strong></div>';
+            // Per-generation card counts are rendered by renderCollections (#collection-counts).
 
-            // --- Render collection cards ---
-            function renderCollectionCard(label, totalCards, ownedIds, allCardsInSet, fillClass) {
-                const owned = allCardsInSet.filter(c => ownedIds.has(c.card_id));
-                collOwnedMap[label] = owned.map(function (c) { return earnedByCardId.get(c.card_id); }).filter(Boolean);
-                const pct = totalCards > 0 ? Math.round(owned.length / totalCards * 100) : 0;
+            // (renderCollectionCard is now defined at module scope, above the submit handler.)
 
-                // Total physical cards owned in this set (counting duplicate copies).
-                const ownedTotal = owned.reduce((sum, c) => sum + (ownedSerials.get(c.card_id) || []).length, 0);
+            // Stash the owned state so the generation switcher can re-render
+            // without re-scanning the chain.
+            lastOwned = { ownedCardIds, ownedSerials, ownedMaleIds, ownedFemaleIds, earnedByCardId };
 
-                // Sex breakdown: only species with distinct sexes count toward the
-                // Male/Female targets (unsexed/sex-changing species never get a label).
-                const sexed = allCardsInSet.filter(c => cardIsSexed(c));
-                const maleOwned = sexed.filter(c => ownedMaleIds.has(c.card_id));
-                const femaleOwned = sexed.filter(c => ownedFemaleIds.has(c.card_id));
-                const malePct = sexed.length > 0 ? Math.round(maleOwned.length / sexed.length * 100) : 0;
-                const femalePct = sexed.length > 0 ? Math.round(femaleOwned.length / sexed.length * 100) : 0;
-
-                // Sex-status table: one row per card, owned first, then missing.
-                // Any = owned at all; Male/Female = that sex held (?), missing (?), or n/a (-).
-                const cell = (held, applicable) => applicable
-                    ? (held ? '<span class="sex-yes">✓</span>' : '<span class="sex-no">✗</span>')
-                    : '<span class="sex-na">—</span>';
-                const rowHtml = (c) => {
-                    const isOwned = ownedIds.has(c.card_id);
-                    const sexable = cardIsSexed(c);
-                    return '<tr class="' + (isOwned ? '' : 'sex-row-missing') + '">' +
-                        '<td class="sex-species">' + c.species + '</td>' +
-                        '<td>' + cell(isOwned, true) + '</td>' +
-                        '<td>' + cell(ownedMaleIds.has(c.card_id), sexable) + '</td>' +
-                        '<td>' + cell(ownedFemaleIds.has(c.card_id), sexable) + '</td>' +
-                    '</tr>';
-                };
-                const missing = allCardsInSet.filter(c => !ownedIds.has(c.card_id));
-                const ordered = owned.concat(missing);
-                const tableHtml = ordered.length > 0
-                    ? '<table class="coll-sex-table"><thead><tr>' +
-                        '<th>Species</th><th title="Any copy owned">Any</th>' +
-                        '<th title="A male copy is owned">♂ Male</th><th title="A female copy is owned">♀ Female</th>' +
-                      '</tr></thead><tbody>' + ordered.map(rowHtml).join('') + '</tbody></table>'
-                    : '<span style="color:var(--text-secondary);font-style:italic;">No cards in this collection</span>';
-
-                const toggleHtml = '<details class="coll-details">' +
-                    '<summary>Show cards ▼</summary>' +
-                    tableHtml + '</details>';
-
-                // Male/Female mini progress bars (only when the set has sexed cards).
-                const sexBars = sexed.length > 0
-                    ? '<div class="coll-card-sub" style="margin-top:0.6rem;">♂ Males: ' + maleOwned.length + ' / ' + sexed.length + ' (' + malePct + '%)</div>' +
-                      '<div class="coll-progress-bar-bg"><div class="coll-progress-bar-fill" style="width:' + malePct + '%;background:#3b82f6;"></div></div>' +
-                      '<div class="coll-card-sub" style="margin-top:0.6rem;">♀ Females: ' + femaleOwned.length + ' / ' + sexed.length + ' (' + femalePct + '%)</div>' +
-                      '<div class="coll-progress-bar-bg"><div class="coll-progress-bar-fill" style="width:' + femalePct + '%;background:#ec4899;"></div></div>'
-                    : '';
-
-                return '<div class="coll-card">' +
-                    '<div class="coll-card-header"><span>' + label + '</span>' +
-                    '<span style="display:inline-flex;align-items:center;gap:0.6rem;">' +
-                    '<span style="font-size:0.9rem;">' + owned.length + ' / ' + totalCards + '</span>' +
-                    '<span style="font-size:0.9rem;color:var(--text-secondary);">' + ownedTotal + ' total</span>' +
-                    (owned.length > 0 ? '<button type="button" class="card-download-btn" data-coll-download data-coll-label="' + label + '">Download (' + owned.length + ')</button>' : '') +
-                    '</span></div>' +
-                    '<div class="coll-card-sub">' + pct + '% complete</div>' +
-                    '<div class="coll-progress-bar-bg"><div class="coll-progress-bar-fill ' + fillClass + '" style="width:' + pct + '%;"></div></div>' +
-                    sexBars +
-                    toggleHtml + '</div>';
+            // Ensure a generation is selected (init may not have finished yet),
+            // then render the deck/rarity/class collections for it.
+            if (generationSelect && generationSelect.options.length === 0) {
+                await CardGenerations.resolveLive(api, generationSelect, { includeAll: true });
             }
-
-            collOwnedMap = {};
-
-            // --- Entire Deck collection ---
-            const allDeckCards = [];
-            for (const card of deck.values()) allDeckCards.push(card);
-            deckContainer.innerHTML = renderCollectionCard('All Cards', allDeckCards.length, ownedCardIds, allDeckCards, 'fill-Deck');
-
-            const rarities = ['Common', 'Rare', 'Epic', 'Legendary', 'Mythic'];
-            rarityContainer.innerHTML = '';
-            for (const r of rarities) {
-                const cardsInRarity = byRarity.get(r) || [];
-                if (cardsInRarity.length === 0) continue;
-                rarityContainer.innerHTML += renderCollectionCard(r, cardsInRarity.length, ownedCardIds, cardsInRarity, 'fill-' + r);
-            }
-
-            const classOrder = Object.keys(api.classWeightsObj).sort((a, b) => a.localeCompare(b));
-            classContainer.innerHTML = '';
-            for (const cls of classOrder) {
-                const cardsInClass = byClass.get(cls) || [];
-                if (cardsInClass.length === 0) continue;
-                const fillKey = 'fill-' + cls.replace(/[^a-zA-Z]/g, '');
-                classContainer.innerHTML += renderCollectionCard(cls, cardsInClass.length, ownedCardIds, cardsInClass, fillKey);
-            }
-
-            if (rarityContainer.children.length === 0 && classContainer.children.length === 0) {
-                rarityContainer.innerHTML = '<div class="coll-empty">No cards found in the current deck for this account.</div>';
-            }
+            renderCollections(generationSelect ? generationSelect.value : null);
 
             loading.style.display = 'none';
             content.style.display = 'block';
