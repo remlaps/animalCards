@@ -311,6 +311,41 @@ function testGenericCards(cfg) {
     }
 }
 // ---------------------------------------------------------------------------
+// 9) Generation-aware generic fallback
+//    A burn that clears no rarity minimum resolves to the generic for the
+//    block's generation: Retrocene-era -> Retrocene generic (ids 1-4),
+//    Paleocene-era -> Paleocene generic (ids 231-234).
+// ---------------------------------------------------------------------------
+async function testGenericWindow(cfg) {
+    console.log('\n-- Generation-aware generic fallback -----------------------');
+    const CardResolver = require('./card-resolver.js');
+    const constraints = { rarity_min_burn: { Common: 1, Rare: 1, Epic: 1, Legendary: 1, Mythic: 1 }, winning_burn_amount: 0 };
+    const hash = 'a'.repeat(64);
+    const cases = [
+        { serial: '100000.0', gen: 'Retrocene' },
+        { serial: '112104513.0', gen: 'Retrocene' },
+        { serial: '112104514.0', gen: 'Paleocene' },
+        { serial: '120000000.0', gen: 'Paleocene' }
+    ];
+    for (const tc of cases) {
+        try {
+            const r = await CardResolver.resolveCardForBlock(tc.serial, hash, cfg, constraints);
+            const ok = r.status === 'generic' && r.card && r.card.is_generic && r.card.generation === tc.gen;
+            if (ok) {
+                passed++;
+                console.log('  ' + PASS + ' [9-generic-window] ' + tc.serial + ' -> ' + tc.gen + ' generic (#' + r.card.card_id + ')');
+            } else {
+                failed++;
+                console.log('  ' + FAIL + ' [9-generic-window] ' + tc.serial + ' -> ' + (r.card ? (r.card.generation + ' #' + r.card.card_id) : r.status) + ' (expected ' + tc.gen + ' generic)');
+            }
+        } catch (err) {
+            failed++;
+            console.log('  ' + FAIL + ' [9-generic-window] ' + tc.serial + ': ' + (err.message || String(err)));
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
 // 6) RABD difficulty computation
 // ---------------------------------------------------------------------------
 function testRABD(cfg) {
@@ -422,6 +457,7 @@ async function main() {
     testGenerations(cfg);
     testGenericCards(cfg);
     testRABD(cfg);
+    await testGenericWindow(cfg);
     await runSnapshotTests(cfg, snapshot);
     await testDeterminism(cfg);
     console.log('\n-----------------------------------------------------------------');
