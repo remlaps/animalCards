@@ -284,10 +284,18 @@ function testGenericCards(cfg) {
     }
     var classesWithSpecies = new Set(cards.filter(function (c) { return !c.is_generic; }).map(function (c) { return c.class; }));
     for (const cls of classesWithSpecies) {
-        test('5-generics', 'Class "' + cls + '" has exactly one generic', function () {
+        test('5-generics', 'Class "' + cls + '" has a generic for each generation', function () {
             var list = byClass[cls] || [];
             if (list.length === 0) throw new Error('No generic for class "' + cls + '"');
-            if (list.length > 1) throw new Error('Multiple generics for class "' + cls + '": ' + list.map(function (c) { return '#' + c.card_id; }).join(', '));
+            // Every generation that has a species in this class needs exactly one generic.
+            var gensWithSpecies = new Set(cards.filter(function (c) {
+                return !c.is_generic && c.class === cls && c.generation;
+            }).map(function (c) { return c.generation; }));
+            for (const gen of gensWithSpecies) {
+                var matches = list.filter(function (g) { return g.generation === gen; });
+                if (matches.length === 0) throw new Error('No generic for class "' + cls + '" in generation "' + gen + '"');
+                if (matches.length > 1) throw new Error('Multiple generics for class "' + cls + '" in generation "' + gen + '": ' + matches.map(function (c) { return '#' + c.card_id; }).join(', '));
+            }
         });
     }
     for (const g of generics) {

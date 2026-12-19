@@ -350,10 +350,10 @@ Leave the field **out** for the normal case; `"sexed"` is accepted but not requi
 
 ### Generic cards
 
-Each class should have exactly **one** generic placeholder card
-(`is_generic: true`, `rarity: "Generic"`). It is returned whenever a selected slot has
-no card active at the winning block. The rarity shown for it on the site is the slot's
-rarity.
+Each class should have **one** generic placeholder card **per generation**
+(`is_generic: true`, `rarity: "Generic"`, `generation: "<era>"`). It is returned whenever a
+selected slot has no card active at the winning block for that block's generation. The
+rarity shown for it on the site is the slot's rarity.
 
 ---
 
@@ -408,7 +408,7 @@ non-zero on structural errors, making it easy to drop into CI.
 
 - `class_weights` must always sum to **100**.
 - Give every new card a **fresh, monotonically increasing `card_id`**.
-- Keep exactly **one generic placeholder per class**.
+- Keep **one generic placeholder per class per generation**.
 - Each non-generic card needs a `slot` inside its rarity's band and an unambiguous
   block window.
 - **Never delete a card** and never remap a released card's `class`/`rarity`/`slot`/
