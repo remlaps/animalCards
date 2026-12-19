@@ -264,30 +264,33 @@ document.addEventListener('DOMContentLoaded', async () => {
             const rarityRank = { Common: 0, Rare: 1, Epic: 2, Legendary: 3, Mythic: 4 };
             const summaryMap = new Map();
             for (const m of wonCards) {
-                let label, cls, rarity;
+                let label, cls, rarity, generation;
                 if (m.status === 'none') {
                     // Placeholder — no card released yet for this class/rarity slot.
                     label = `${m.className} — placeholder`;
                     cls = m.className;
                     rarity = m.rarity;
+                    generation = '';
                 } else {
                     label = m.card.species;
                     cls = m.card.class;
                     rarity = m.status === 'generic' ? m.rarity : m.card.rarity;
+                    generation = m.card.generation || '';
                 }
-                const key = `${cls}|${label}|${rarity}`;
+                // Different generations of the same species are distinct cards.
+                const key = `${cls}|${label}|${rarity}|${generation}`;
                 if (!summaryMap.has(key)) {
-                    summaryMap.set(key, { label, cls, rarity, count: 0 });
+                    summaryMap.set(key, { label, cls, rarity, generation, count: 0 });
                 }
                 summaryMap.get(key).count++;
             }
             const summaryRows = Array.from(summaryMap.values());
-            const totalCards = summaryRows.reduce((sum, r) => sum + r.count, 0);
 
             // Sortable column configuration.
             const summaryColumns = [
                 { key: 'label', label: 'Species', type: 'string' },
                 { key: 'cls', label: 'Class', type: 'string' },
+                { key: 'generation', label: 'Generation', type: 'string' },
                 { key: 'rarity', label: 'Rarity', type: 'rarity' },
                 { key: 'count', label: 'Count', type: 'number' }
             ];
@@ -308,7 +311,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             };
 
             const renderSummary = () => {
-                const sorted = [...summaryRows].sort((a, b) => {
+                // Respect the generation filter (species/class/rarity stay grid-only).
+                const visibleRows = state.generation ? summaryRows.filter(r => r.generation === state.generation) : summaryRows;
+                const totalCards = visibleRows.reduce((sum, r) => sum + r.count, 0);
+                const sorted = [...visibleRows].sort((a, b) => {
                     const v = compareSummary(a, b, summarySortKey, summarySortDir);
                     if (v !== 0) return v;
                     // Stable tie-break: rarity desc, then count desc.
@@ -331,11 +337,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 <tr style="border-bottom: 1px solid var(--border-color, rgba(128,128,128,0.15));">
                                     <td style="padding: 0.5rem 0.75rem; font-weight: 600;">${r.label}</td>
                                     <td style="padding: 0.5rem 0.75rem;">${r.cls}</td>
+                                    <td style="padding: 0.5rem 0.75rem;">${r.generation || ''}</td>
                                     <td style="padding: 0.5rem 0.75rem;">${r.rarity || ''}</td>
                                     <td style="padding: 0.5rem 0.75rem; text-align: right;">${r.count}</td>
                                 </tr>`).join('')}
                             <tr style="border-top: 2px solid var(--text-secondary, #888); font-weight: 700;">
-                                <td style="padding: 0.5rem 0.75rem;" colspan="3">Total</td>
+                                <td style="padding: 0.5rem 0.75rem;" colspan="4">Total</td>
                                 <td style="padding: 0.5rem 0.75rem; text-align: right;">${totalCards}</td>
                             </tr>
                         </tbody>
@@ -375,6 +382,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const filterSpecies = document.getElementById('filter-species');
             const filterClass = document.getElementById('filter-class');
             const filterRarity = document.getElementById('filter-rarity');
+            const filterGeneration = document.getElementById('filter-generation');
             const sortBy = document.getElementById('sort-by');
             const sortDirBtn = document.getElementById('sort-dir');
             const clearFiltersBtn = document.getElementById('clear-filters');
@@ -385,7 +393,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const activeViewBtn = viewToggle.querySelector('.view-btn.active');
             const state = {
                 view: activeViewBtn ? activeViewBtn.dataset.view : 'all',
-                species: '', cls: '', rarity: '',
+                species: '', cls: '', rarity: '', generation: '',
                 sortKey: 'serial', sortDir: 'desc'
             };
 
@@ -418,11 +426,13 @@ document.addEventListener('DOMContentLoaded', async () => {
             fillSelect(filterSpecies, displayCards.map(c => c.species));
             fillSelect(filterClass, displayCards.map(c => c.cls));
             fillSelect(filterRarity, displayCards.map(c => c.rarity), rarityRankAll);
+            fillSelect(filterGeneration, displayCards.map(c => c.generation).filter(Boolean));
 
             const getFilteredCards = () => displayCards.filter(c =>
                 (!state.species || c.species === state.species) &&
                 (!state.cls || c.cls === state.cls) &&
-                (!state.rarity || c.rarity === state.rarity));
+                (!state.rarity || c.rarity === state.rarity) &&
+                (!state.generation || c.generation === state.generation));
 
             // Parse a card's serial ("BLOCK.SUFFIX") into sortable numeric parts.
             const serialParts = (serial) => {
@@ -530,7 +540,8 @@ const verifyBadge = (c) => `<span class="verify-badge" title="Hash: ${c.trx_id}"
                     // Collapse duplicate (class, species, rarity) into one card with a count.
                     const groups = new Map();
                     for (const c of filtered) {
-                        const key = `${c.cls}|${c.species}|${c.rarity}`;
+                        // Different generations of the same species are distinct cards.
+                        const key = `${c.cls}|${c.species}|${c.rarity}|${c.generation}`;
                         if (!groups.has(key)) groups.set(key, { item: c, serials: [] });
                         groups.get(key).serials.push(c.serial);
                     }
@@ -583,6 +594,7 @@ const verifyBadge = (c) => `<span class="verify-badge" title="Hash: ${c.trx_id}"
             filterSpecies.addEventListener('change', () => { state.species = filterSpecies.value; renderGrid(); });
             filterClass.addEventListener('change', () => { state.cls = filterClass.value; renderGrid(); });
             filterRarity.addEventListener('change', () => { state.rarity = filterRarity.value; renderGrid(); });
+            filterGeneration.addEventListener('change', () => { state.generation = filterGeneration.value; renderGrid(); renderSummary(); });
             sortBy.addEventListener('change', () => { state.sortKey = sortBy.value; renderGrid(); });
             sortDirBtn.addEventListener('click', () => {
                 state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
@@ -593,9 +605,11 @@ const verifyBadge = (c) => `<span class="verify-badge" title="Hash: ${c.trx_id}"
                 state.species = '';
                 state.cls = '';
                 state.rarity = '';
+                state.generation = '';
                 filterSpecies.value = '';
                 filterClass.value = '';
                 filterRarity.value = '';
+                filterGeneration.value = '';
                 renderGrid();
             });
             renderSummary();

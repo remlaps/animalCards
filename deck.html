@@ -84,6 +84,10 @@
         <div class="deck-header">
             <h2>Live Card Deck</h2>
             <p>The complete grid of every species and generic card, organized by global slot and class.</p>
+            <div style="display:flex; justify-content:center; align-items:center; gap:0.5rem; margin-top:1rem; color:var(--text-secondary); font-size:0.9rem;">
+                Generation
+                <select id="deck-generation" class="time-select"></select>
+            </div>
         </div>
         <div id="deck-summary" class="deck-summary"></div>
         <div id="deck-legend" class="deck-legend"></div>
@@ -113,6 +117,8 @@
     <script src="header.js?v=1"></script>
     <script src="card-resolver.js?v=2"></script>
     <script src="difficulty.js?v=6"></script>
+    <script src="blockchain-api.js?v=46"></script>
+    <script src="generations.js?v=1"></script>
     <script src="vaas.js?v=6"></script>
     <script>
         // VAAS widget
@@ -147,8 +153,8 @@
 
         async function loadDeck() {
             try {
-                const res = await fetch('cards-config.json?v=' + Date.now());
-                const config = await res.json();
+                if (api.cardsConfig.length === 0) await api.loadConfig();
+                const config = api.rawConfig || { cards: [] };
                 const classes = Object.keys(config.class_weights || {}).sort(function (a, b) { return a.localeCompare(b); });
                 const cards = config.cards || [];
 
@@ -160,35 +166,41 @@
                 const ranges = buildRanges(layout);
                 const totalSlots = ranges.reduce(function(acc, r) { return acc + (r.end - r.start); }, 0);
 
-                const cardIndex = {};
-                const genericsByClass = {};
-                for (const c of cards) {
-                    if (c.is_generic) { genericsByClass[c.class] = c; }
-                    else { cardIndex[c.class + '|' + c.rarity + '|' + c.slot] = c; }
-                }
-
-                // Build row data objects
-                const rows = [];
+                // Deck data is rebuilt per selected generation.
+                let rows = [];
                 let releasedCount = 0;
-                for (let gs = 0; gs < totalSlots; gs++) {
-                    const rarity = gsRarity(ranges, gs);
-                    if (!rarity) continue;
-                    const inSlot = gsInSlot(ranges, gs);
-                    const cells = {};
-                    for (const cls of classes) {
-                        const key = cls + '|' + rarity + '|' + inSlot;
-                        const card = cardIndex[key];
-                        const generic = genericsByClass[cls];
-                        if (card) {
-                            releasedCount++;
-                            cells[cls] = { type: 'released', species: card.species, generation: card.generation, rarity: rarity, inSlot: inSlot };
-                        } else if (generic) {
-                            cells[cls] = { type: 'generic', species: generic.species, generation: generic.generation };
-                        } else {
-                            cells[cls] = { type: 'empty' };
-                        }
+                let genericCount = 0;
+                function buildRows(genName) {
+                    const cardIndex = {};
+                    const genericsByClass = {};
+                    for (const c of cards) {
+                        if (genName && c.generation !== genName) continue;
+                        if (c.is_generic) { genericsByClass[c.class] = c; }
+                        else { cardIndex[c.class + '|' + c.rarity + '|' + c.slot] = c; }
                     }
-                    rows.push({ gs: gs, rarity: rarity, inSlot: inSlot, cells: cells });
+                    rows = [];
+                    releasedCount = 0;
+                    for (let gs = 0; gs < totalSlots; gs++) {
+                        const rarity = gsRarity(ranges, gs);
+                        if (!rarity) continue;
+                        const inSlot = gsInSlot(ranges, gs);
+                        const cells = {};
+                        for (const cls of classes) {
+                            const key = cls + '|' + rarity + '|' + inSlot;
+                            const card = cardIndex[key];
+                            const generic = genericsByClass[cls];
+                            if (card) {
+                                releasedCount++;
+                                cells[cls] = { type: 'released', species: card.species, generation: card.generation, rarity: rarity, inSlot: inSlot };
+                            } else if (generic) {
+                                cells[cls] = { type: 'generic', species: generic.species, generation: generic.generation };
+                            } else {
+                                cells[cls] = { type: 'empty' };
+                            }
+                        }
+                        rows.push({ gs: gs, rarity: rarity, inSlot: inSlot, cells: cells });
+                    }
+                    genericCount = Object.keys(genericsByClass).length;
                 }
 
                 // ----- SORTING -----
@@ -277,17 +289,26 @@
                     });
                 }
 
-                // Render with default sort (by rarity, Mythic first)
-                renderTable();
-
-                // Legend and summary
+                // Legend (static per rarity).
                 var legendHtml = '';
                 for (var i = 0; i < RARITY_NAMES.length; i++) {
                     legendHtml += '<span class="deck-legend-item"><span class="deck-legend-swatch swatch-' + RARITY_NAMES[i] + '"></span>' + RARITY_NAMES[i] + '</span>';
                 }
                 legendHtml += '<span class="deck-legend-item"><span class="deck-legend-swatch swatch-Generic"></span>Generic</span>';
                 document.getElementById('deck-legend').innerHTML = legendHtml;
-                document.getElementById('deck-summary').textContent = releasedCount + ' species cards + ' + Object.keys(genericsByClass).length + ' generic placeholders across ' + classes.length + ' classes | ' + totalSlots + ' global slots | Layout: ' + (layout && layout.block != null ? 'block ' + layout.block : 'default') + ' | Loaded: ' + new Date().toLocaleString();
+
+                function renderGeneration(genName) {
+                    buildRows(genName || null);
+                    renderTable();
+                    document.getElementById('deck-summary').textContent = (genName || 'All Generations') + ' | ' + releasedCount + ' species cards + ' + genericCount + ' generic placeholders across ' + classes.length + ' classes | ' + totalSlots + ' global slots | Layout: ' + (layout && layout.block != null ? 'block ' + layout.block : 'default') + ' | Loaded: ' + new Date().toLocaleString();
+                }
+
+                var genSelect = document.getElementById('deck-generation');
+                if (genSelect) {
+                    genSelect.addEventListener('change', function () { renderGeneration(this.value); });
+                }
+                var liveName = await CardGenerations.resolveLive(api, genSelect, { includeAll: false });
+                renderGeneration(liveName || null);
             } catch (e) {
                 document.getElementById('deck-table-container').innerHTML = '<div class="glass-panel" style="padding:2rem;text-align:center;color:#ef4444;"><p>Failed to load card deck: ' + e.message + '</p></div>';
             }

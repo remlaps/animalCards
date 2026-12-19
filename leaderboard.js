@@ -230,7 +230,8 @@ const weightedTotalByAccount = {};
                         continue;
                     }
                     const rarity = m.status === 'generic' ? m.rarity : m.card.rarity;
-                    const key = `${m.card.class}|${rarity}|${m.card.species}`;
+                    // Different generations of the same species are distinct cards.
+                    const key = `${m.card.class}|${rarity}|${m.card.species}|${m.card.generation || ''}`;
                     if (!byCard.has(key)) {
                         byCard.set(key, { card: m.card, rarity, generic_reason: m.generic_reason || null, serials: [] });
                     }
