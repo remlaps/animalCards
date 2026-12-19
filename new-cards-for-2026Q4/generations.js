@@ -64,19 +64,22 @@
     }
 
     // Populate `select` with an optional "All Generations" option followed by the
-    // generations. Provisional default = newest generation.
+    // generations. `opts.includeAll` may be true (always), false, or 'auto' (only
+    // when more than one generation). Provisional default = newest generation.
     function fill(select, gens, opts) {
         opts = opts || {};
         if (!select) return;
         select.innerHTML = '';
-        if (opts.includeAll) {
+        const count = gens ? gens.length : 0;
+        const wantAll = (opts.includeAll === 'auto') ? (count > 1) : !!opts.includeAll;
+        if (wantAll) {
             const allOpt = document.createElement('option');
             allOpt.value = '';
             allOpt.textContent = opts.allLabel || 'All Generations';
             select.appendChild(allOpt);
         }
-        if (!gens || !gens.length) {
-            if (opts.includeAll) { select.value = ''; return; }
+        if (!count) {
+            if (wantAll) { select.value = ''; return; }
             select.style.display = 'none';
             return;
         }
@@ -89,18 +92,27 @@
         select.value = gens[gens.length - 1].name;
     }
 
-    // Load config if needed, populate `select`, and default to the live
-    // generation. Returns the selected generation name ('' = all, null = none).
+    // Load config if needed, populate `select` with the generations that have
+    // started distributing, and default to the live one.
+    // Returns the selected generation name ('' = all, null = none).
     async function resolveLive(api, select, opts) {
         opts = opts || {};
         try {
             if (api.cardsConfig.length === 0) await api.loadConfig();
             const gens = list(api.cardsConfig, api.rawConfig);
-            fill(select, gens, opts);
-            if (!gens.length) return opts.includeAll ? '' : null;
+            if (!gens.length) { fill(select, [], opts); return opts.includeAll ? '' : null; }
+
+            // Only show generations whose distribution has started. A null
+            // start_block is unbounded (always active); a finite start_block must
+            // be at/behind the current chain head. If the head can't be read, show
+            // everything rather than hide something we can't verify.
             let block = null;
             try { block = await withTimeout(api.getCurrentBlock(), opts.timeoutMs || 4000); } catch (e) { block = null; }
-            const g = live(gens, block);
+            const visible = (block == null) ? gens : gens.filter(g => g.start_block == null || g.start_block <= block);
+
+            fill(select, visible, opts);
+            if (!visible.length) return (opts.includeAll === true) ? '' : null;
+            const g = live(visible, block);
             if (g && select) select.value = g.name;
             return (g && g.name) || (select && select.value) || '';
         } catch (e) {
@@ -109,5 +121,17 @@
         }
     }
 
-    root.CardGenerations = { list: list, live: live, fill: fill, withTimeout: withTimeout, resolveLive: resolveLive };
+    // The non-empty option values currently in `select` (the visible
+    // generations). Returns null when there are none.
+    function menuGenerationNames(select) {
+        if (!select) return null;
+        const names = [];
+        for (let i = 0; i < select.options.length; i++) {
+            const v = select.options[i].value;
+            if (v) names.push(v);
+        }
+        return names.length ? names : null;
+    }
+
+    root.CardGenerations = { list: list, live: live, fill: fill, withTimeout: withTimeout, resolveLive: resolveLive, menuGenerationNames: menuGenerationNames };
 })(typeof self !== 'undefined' ? self : this);

@@ -31,6 +31,7 @@
         .cell-species { font-weight: 600; font-size: 0.82rem; }
         .cell-in-slot { font-size: 0.72rem; color: var(--text-secondary); }
         .cell-generation { font-size: 0.68rem; color: var(--text-secondary); margin-bottom: 1px; }
+        .cell-card.released + .cell-card.released { margin-top: 0.45rem; border-top: 1px dashed rgba(255,255,255,0.12); padding-top: 0.45rem; }
         .rarity-Common  { background: rgba(148,163,184,0.35); }
         .rarity-Rare    { background: rgba(59,130,246,0.25); }
         .rarity-Epic    { background: rgba(139,92,246,0.25); }
@@ -157,6 +158,11 @@
                 const config = api.rawConfig || { cards: [] };
                 const classes = Object.keys(config.class_weights || {}).sort(function (a, b) { return a.localeCompare(b); });
                 const cards = config.cards || [];
+                // Generation ordering, for stacking "All Generations" cards in a cell.
+                const genNumber = {};
+                (config.generations || []).forEach(function (g, i) {
+                    if (g && g.name != null) genNumber[g.name] = (typeof g.number === 'number') ? g.number : i;
+                });
 
                 // Pick the last slot_layouts entry (highest block number) for display
                 var layout = null;
@@ -171,12 +177,15 @@
                 let releasedCount = 0;
                 let genericCount = 0;
                 function buildRows(genName) {
+                    // class|rarity|slot -> array of cards (one per generation in "All")
                     const cardIndex = {};
                     const genericsByClass = {};
                     for (const c of cards) {
                         if (genName && c.generation !== genName) continue;
-                        if (c.is_generic) { genericsByClass[c.class] = c; }
-                        else { cardIndex[c.class + '|' + c.rarity + '|' + c.slot] = c; }
+                        if (c.is_generic) { genericsByClass[c.class] = c; continue; }
+                        if (!c.rarity || !c.class || c.slot == null) continue;
+                        const key = c.class + '|' + c.rarity + '|' + c.slot;
+                        (cardIndex[key] = cardIndex[key] || []).push(c);
                     }
                     rows = [];
                     releasedCount = 0;
@@ -187,13 +196,25 @@
                         const cells = {};
                         for (const cls of classes) {
                             const key = cls + '|' + rarity + '|' + inSlot;
-                            const card = cardIndex[key];
+                            const list = cardIndex[key];
                             const generic = genericsByClass[cls];
-                            if (card) {
-                                releasedCount++;
-                                cells[cls] = { type: 'released', species: card.species, generation: card.generation, rarity: rarity, inSlot: inSlot };
+                            if (list && list.length) {
+                                releasedCount += list.length;
+                                const ordered = list.slice().sort(function (a, b) {
+                                    var ra = (genNumber[a.generation] != null) ? genNumber[a.generation] : 999;
+                                    var rb = (genNumber[b.generation] != null) ? genNumber[b.generation] : 999;
+                                    return ra - rb;
+                                });
+                                cells[cls] = {
+                                    type: 'released',
+                                    rarity: rarity,
+                                    inSlot: inSlot,
+                                    cards: ordered.map(function (cd) {
+                                        return { species: cd.species, generation: cd.generation, card_id: cd.card_id, rarity: rarity, inSlot: inSlot };
+                                    })
+                                };
                             } else if (generic) {
-                                cells[cls] = { type: 'generic', species: generic.species, generation: generic.generation };
+                                cells[cls] = { type: 'generic', species: generic.species, generation: generic.generation, card_id: generic.card_id };
                             } else {
                                 cells[cls] = { type: 'empty' };
                             }
@@ -212,7 +233,7 @@
                     if (col === 'rarity') return RARITY_RANK[row.rarity];
                     // Class column: released < generic < empty; within same tier sort by species
                     const cell = row.cells[col];
-                    if (cell.type === 'released') return { tier: 0, species: cell.species.toLowerCase() };
+                    if (cell.type === 'released') return { tier: 0, species: (cell.cards && cell.cards[0] ? cell.cards[0].species : '').toLowerCase() };
                     if (cell.type === 'generic')  return { tier: 1, species: cell.species.toLowerCase() };
                     return { tier: 2, species: '' };
                 }
@@ -247,9 +268,11 @@
                             const cell = row.cells[cls];
                             html += '<td class="rarity-' + row.rarity + '">';
                             if (cell.type === 'released') {
-                                html += '<div class="cell-card released"><div class="cell-species">' + cell.species + '</div><div class="cell-generation">' + cell.generation + '</div><div><span class="slot-rarity-badge badge-' + cell.rarity + '">' + cell.rarity + '</span> <span class="cell-in-slot">slot #' + cell.inSlot + '</span></div></div>';
+                                html += cell.cards.map(function (cd) {
+                                    return '<div class="cell-card released"><div class="cell-species">' + cd.species + '</div><div class="cell-generation">' + cd.generation + ' &middot; Card #' + cd.card_id + '</div><div><span class="slot-rarity-badge badge-' + cd.rarity + '">' + cd.rarity + '</span> <span class="cell-in-slot">slot #' + cd.inSlot + '</span></div></div>';
+                                }).join('');
                             } else if (cell.type === 'generic') {
-                                html += '<div class="cell-card generic"><div class="cell-species">' + cell.species + '</div><div class="cell-generation">' + cell.generation + '</div><div><span class="slot-rarity-badge badge-Generic">GENERIC</span> <span class="cell-in-slot">slot #' + row.inSlot + '</span></div></div>';
+                                html += '<div class="cell-card generic"><div class="cell-species">' + cell.species + '</div><div class="cell-generation">' + cell.generation + ' &middot; Card #' + cell.card_id + '</div><div><span class="slot-rarity-badge badge-Generic">GENERIC</span> <span class="cell-in-slot">slot #' + row.inSlot + '</span></div></div>';
                             } else {
                                 html += '<div class="empty-cell">&mdash;</div>';
                             }
@@ -307,7 +330,7 @@
                 if (genSelect) {
                     genSelect.addEventListener('change', function () { renderGeneration(this.value); });
                 }
-                var liveName = await CardGenerations.resolveLive(api, genSelect, { includeAll: false });
+                var liveName = await CardGenerations.resolveLive(api, genSelect, { includeAll: 'auto' });
                 renderGeneration(liveName || null);
             } catch (e) {
                 document.getElementById('deck-table-container').innerHTML = '<div class="glass-panel" style="padding:2rem;text-align:center;color:#ef4444;"><p>Failed to load card deck: ' + e.message + '</p></div>';

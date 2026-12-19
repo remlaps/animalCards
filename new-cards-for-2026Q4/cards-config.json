@@ -30,7 +30,7 @@
         "base_min_burns_sbd": { "Common": 0.001, "Rare": 0.002, "Epic": 0.004, "Legendary": 0.008, "Mythic": 0.016 }
 
       },
-      { "block": 112204516,
+      { "block": 110611473,
         "base_min_burns_steem": { "Common": 0.001, "Rare": 0.020, "Epic": 0.030, "Legendary": 0.040, "Mythic": 0.050 },
         "base_min_burns_sbd": { "Common": 0.001, "Rare": 0.002, "Epic": 0.003, "Legendary": 0.004, "Mythic": 0.005 }
       }
@@ -2392,6 +2392,46 @@
       "image_url": "https://i.postimg.cc/0N8R0J69/Parson-s-Chameleon.png",
       "generation": "Paleocene",
       "photo_credit": "CC0 iNaturalist (#112183876)"
+    },
+    {
+      "card_id": 231,
+      "species": "Generic Bird",
+      "class": "Bird",
+      "rarity": "Generic",
+      "image_url": "https://i.postimg.cc/T1Pp87nX/Red-tailed-Hawk-Northern-Mockingbird.png",
+      "is_generic": true,
+      "generation": "Paleocene",
+      "photo_credit": "remlaps"
+    },
+    {
+      "card_id": 232,
+      "species": "Generic Fish, Mollusk & Crustacean",
+      "class": "Fish, Mollusk & Crustacean",
+      "rarity": "Generic",
+      "image_url": "https://i.postimg.cc/Njz4HVzq/Generic-Fish-Mollusk-and-Crustacean.png",
+      "is_generic": true,
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#268310437)"
+    },
+    {
+      "card_id": 233,
+      "species": "Generic Mammal",
+      "class": "Mammal",
+      "rarity": "Generic",
+      "image_url": "https://i.postimg.cc/cLfdPyG4/Generic-Mammal.png",
+      "is_generic": true,
+      "generation": "Paleocene",
+      "photo_credit": "Gemini"
+    },
+    {
+      "card_id": 234,
+      "species": "Generic Reptile & Amphibian",
+      "class": "Reptile & Amphibian",
+      "rarity": "Generic",
+      "image_url": "https://i.postimg.cc/c172qxr9/Generic-Reptile-and-Amphibian.png",
+      "is_generic": true,
+      "generation": "Paleocene",
+      "photo_credit": "Gemini"
     }
   ]
 }

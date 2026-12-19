@@ -230,7 +230,14 @@
         }
 
         const classCards = cards.filter(c => c.class === className);
-        const generic = classCards.find(c => c.is_generic);
+        // Fallback generic active at this block. Generics may exist per generation;
+        // each inherits its generation's window, so the generic for the current
+        // block's era is the one used.
+        const generic = classCards.find(c => {
+            if (!c.is_generic) return false;
+            const win = effectiveBlockWindow(c, config);
+            return blockNum >= win.start && blockNum <= win.end;
+        });
 
         // Step 2 — Fixed slot-based rarity selection per class, weighted.
         // Slot counts come from the block's active slot_layouts entry (slotCounts,
