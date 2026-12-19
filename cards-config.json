@@ -44,8 +44,8 @@
     }
   },
   "generations": [
-    { "number": 0, "name": "Retrocene",   "start_block": 0,    "end_block": null },
-    { "number": 1, "name": "Paleocene",   "start_block": null, "end_block": null },
+    { "number": 0, "name": "Retrocene",   "start_block": 0,         "end_block": 112104513 },
+    { "number": 1, "name": "Paleocene",   "start_block": 112104514, "end_block": null },
     { "number": 2, "name": "Eocene",      "start_block": null, "end_block": null },
     { "number": 3, "name": "Oligocene",   "start_block": null, "end_block": null },
     { "number": 4, "name": "Miocene",     "start_block": null, "end_block": null },
