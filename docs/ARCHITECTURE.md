@@ -350,4 +350,4 @@ belongs in its own repo.
 
 - [`PROTOCOL.md`](./PROTOCOL.md) — the distribution / ownership / trading protocol spec.
 - [`decisions/`](./decisions/) — ADRs: layer split, award-rule-in-engine, card identity,
-  ownership/claim, and offer/accept transfers.
+  ownership/claim, offer/accept transfers, and generation selection.

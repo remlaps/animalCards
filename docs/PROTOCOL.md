@@ -131,7 +131,7 @@ references the offer's op id. The authoritative result is produced by reducing t
 ---
 
 ## 6. References
-- `docs/decisions/0001-layer-split.md` … `0005-transfer-protocol.md`
+- `docs/decisions/0001-layer-split.md` … `0006-generation-selection.md`
 - `README.md` — "CRITICAL — Determinism Warning"
 - `card-resolver.js`, `difficulty.js` — the current engine
 - `docs/ARCHITECTURE.md` — repository / layer structure (imported from the earlier 3-repo draft)
