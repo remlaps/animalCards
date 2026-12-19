@@ -176,12 +176,17 @@
                 let rows = [];
                 let releasedCount = 0;
                 let genericCount = 0;
-                function buildRows(genName) {
+                function buildRows(genFilter) {
                     // class|rarity|slot -> array of cards (one per generation in "All")
                     const cardIndex = {};
                     const genericsByClass = {};
+                    function inScope(c) {
+                        if (genFilter == null) return true;
+                        if (Array.isArray(genFilter)) return genFilter.indexOf(c.generation) !== -1;
+                        return c.generation === genFilter;
+                    }
                     for (const c of cards) {
-                        if (genName && c.generation !== genName) continue;
+                        if (!inScope(c)) continue;
                         if (c.is_generic) { genericsByClass[c.class] = c; continue; }
                         if (!c.rarity || !c.class || c.slot == null) continue;
                         const key = c.class + '|' + c.rarity + '|' + c.slot;
@@ -320,10 +325,14 @@
                 legendHtml += '<span class="deck-legend-item"><span class="deck-legend-swatch swatch-Generic"></span>Generic</span>';
                 document.getElementById('deck-legend').innerHTML = legendHtml;
 
-                function renderGeneration(genName) {
-                    buildRows(genName || null);
+                function renderGeneration(selected) {
+                    // "All Generations" = only the generations currently visible in the
+                    // switcher (started), so a staged/un-launched era never appears.
+                    var genFilter = selected || null;
+                    if (!selected) genFilter = CardGenerations.menuGenerationNames(genSelect);
+                    buildRows(genFilter);
                     renderTable();
-                    document.getElementById('deck-summary').textContent = (genName || 'All Generations') + ' | ' + releasedCount + ' species cards + ' + genericCount + ' generic placeholders across ' + classes.length + ' classes | ' + totalSlots + ' global slots | Layout: ' + (layout && layout.block != null ? 'block ' + layout.block : 'default') + ' | Loaded: ' + new Date().toLocaleString();
+                    document.getElementById('deck-summary').textContent = (selected || 'All Generations') + ' | ' + releasedCount + ' species cards + ' + genericCount + ' generic placeholders across ' + classes.length + ' classes | ' + totalSlots + ' global slots | Layout: ' + (layout && layout.block != null ? 'block ' + layout.block : 'default') + ' | Loaded: ' + new Date().toLocaleString();
                 }
 
                 var genSelect = document.getElementById('deck-generation');
