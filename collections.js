@@ -77,7 +77,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     // --- Build the deck for one generation from cards-config.json ---
-    // genName: the generation to show (null/'' = all generations).
+    // genName: the generation to show (null/'' = no generation filter).
     function buildDeck(cards, genName) {
         const deck = new Map();
         const byRarity = new Map();
@@ -91,8 +91,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (genName && card.generation !== genName) continue;
             if (card.is_generic) continue;
             if (!card.rarity || !card.class) continue;
-            // Key by card_id so cross-generation cards stay distinct (the
-            // "All Generations" view shows every generation's card separately).
+            // Key by card_id so each card stays distinct.
             deck.set(card.card_id, card);
         }
 
@@ -110,7 +109,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // --- Generation switcher (shared logic in generations.js) ---
     async function initGenerationSelect() {
-        await CardGenerations.resolveLive(api, document.getElementById('collection-generation'), { includeAll: true });
+        await CardGenerations.resolveLive(api, document.getElementById('collection-generation'), { includeAll: 'auto' });
     }
     function renderCollectionCard(label, totalCards, ownedIds, allCardsInSet, fillClass) {
         const ownedSerials = lastOwned.ownedSerials;
@@ -188,7 +187,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Render the deck / rarity / class collections for one generation.
     function renderCollections(genName) {
         if (!lastOwned) return;
-        const { deck, byRarity, byClass } = buildDeck(api.cardsConfig, genName);
+        // "All Generations" = only generations currently visible in the switcher.
+        let sourceCards = api.cardsConfig;
+        if (!genName) {
+            const visible = CardGenerations.menuGenerationNames(generationSelect);
+            if (visible) sourceCards = api.cardsConfig.filter(c => visible.indexOf(c.generation) !== -1);
+        }
+        const { deck, byRarity, byClass } = buildDeck(sourceCards, genName || null);
         collOwnedMap = {};
         const allDeckCards = Array.from(deck.values());
         // Scoped "Cards collected" counts for the selected generation.
@@ -199,7 +204,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         const countsEl = document.getElementById('collection-counts');
         if (countsEl) {
-            countsEl.innerHTML = (genName ? genName : 'All Generations') + ' — Cards collected: <strong>' + scopedTotal + '</strong> total &middot; <strong>' + scopedUnique + '</strong> unique';
+            countsEl.innerHTML = (genName || 'All Generations') + ' — Cards collected: <strong>' + scopedTotal + '</strong> total &middot; <strong>' + scopedUnique + '</strong> unique';
         }
         deckContainer.innerHTML = renderCollectionCard('All Cards', allDeckCards.length, lastOwned.ownedCardIds, allDeckCards, 'fill-Deck');
 
@@ -460,7 +465,7 @@ form.addEventListener('submit', async (e) => {
             // Ensure a generation is selected (init may not have finished yet),
             // then render the deck/rarity/class collections for it.
             if (generationSelect && generationSelect.options.length === 0) {
-                await CardGenerations.resolveLive(api, generationSelect, { includeAll: true });
+                await CardGenerations.resolveLive(api, generationSelect, { includeAll: 'auto' });
             }
             renderCollections(generationSelect ? generationSelect.value : null);
 

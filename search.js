@@ -397,17 +397,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 sortKey: 'serial', sortDir: 'desc'
             };
 
-            // If the user was previously in Unique view, re-apply the side effects
-            // that the click handler normally sets (hide serial sort, switch to count).
-            if (state.view === 'unique') {
-                if (state.sortKey === 'serial') {
-                    state.sortKey = 'count';
-                    state.sortDir = 'desc';
-                    sortBy.value = 'count';
-                    sortDirBtn.innerHTML = 'Sort ▼';
-                }
-                serialSortOption.hidden = true;
-            }
+            // Serial sort is available in both the all-cards and unique views, so
+            // there is no special-casing to apply when restoring the active view.
 
             // Populate filter dropdowns from the cards actually present.
             // When rankMap is provided (e.g. { Common:0, Rare:1, … }), options sort
@@ -550,6 +541,18 @@ const verifyBadge = (c) => `<span class="verify-badge" title="Hash: ${c.trx_id}"
                         // Sort by the number of copies (count) of each unique card.
                         const dir = state.sortDir === 'asc' ? 1 : -1;
                         groupList.sort((a, b) => dir * (a.serials.length - b.serials.length));
+                    } else if (state.sortKey === 'serial') {
+                        // Sort unique cards by their earliest serial (lowest block.suffix).
+                        const dir = state.sortDir === 'asc' ? 1 : -1;
+                        groupList.forEach(g => {
+                            let best = null;
+                            for (const s of g.serials) {
+                                const p = serialParts(s);
+                                if (!best || p.block < best.block || (p.block === best.block && p.suffix < best.suffix)) best = p;
+                            }
+                            g._serial = best || { block: 0, suffix: 0 };
+                        });
+                        groupList.sort((a, b) => dir * ((a._serial.block - b._serial.block) || (a._serial.suffix - b._serial.suffix)));
                     } else {
                         groupList.sort((a, b) => {
                             const val = compareItems(a.item, b.item);
@@ -576,19 +579,8 @@ const verifyBadge = (c) => `<span class="verify-badge" title="Hash: ${c.trx_id}"
                 state.view = btn.dataset.view;
                 viewToggle.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active', b === btn));
 
-                if (state.view === 'unique') {
-                    // Serial sort only applies to the all-cards view; switch to count
-                    // (the natural default for quantity view) and hide the serial option.
-                    if (state.sortKey === 'serial') {
-                        state.sortKey = 'count';
-                        state.sortDir = 'desc';
-                        sortBy.value = 'count';
-                        sortDirBtn.innerHTML = 'Sort ▼';
-                    }
-                    serialSortOption.hidden = true;
-                } else {
-                    serialSortOption.hidden = false;
-                }
+                // Serial sort works in both views now; keep the serial option visible.
+                serialSortOption.hidden = false;
                 renderGrid();
             });
             filterSpecies.addEventListener('change', () => { state.species = filterSpecies.value; renderGrid(); });

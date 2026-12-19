@@ -144,11 +144,17 @@
             // Generation helpers (list / live / fill / resolveLive) come from
             // generations.js via the global CardGenerations.
 
-            // Render one generation (name null/'' renders every card).
+            // Render one generation ('' = all visible generations).
             function renderGeneration(name, grid) {
-                var cards = (!name)
-                    ? api.cardsConfig.slice()
-                    : api.cardsConfig.filter(function (c) { return c.generation === name; });
+                var cards;
+                if (!name) {
+                    var visible = CardGenerations.menuGenerationNames(document.getElementById('generation-select'));
+                    cards = visible
+                        ? api.cardsConfig.filter(function (c) { return visible.indexOf(c.generation) !== -1; })
+                        : api.cardsConfig.slice();
+                } else {
+                    cards = api.cardsConfig.filter(function (c) { return c.generation === name; });
+                }
                 cards.sort(compareCards);
 
                 grid.innerHTML = '';
@@ -166,9 +172,9 @@
                 var grid = document.getElementById('gallery-grid');
                 var select = document.getElementById('generation-select');
                 try {
-                    // Populate the menu (incl. "All Generations") and default to the
-                    // generation live on-chain right now.
-                    var name = await CardGenerations.resolveLive(api, select, { includeAll: true });
+                    // Populate the generation menu and default to the one live
+                    // on-chain right now.
+                    var name = await CardGenerations.resolveLive(api, select, { includeAll: 'auto' });
                     if (name == null && select) select.style.display = 'none';
                     renderGeneration(name, grid);
                 } catch (e) {
