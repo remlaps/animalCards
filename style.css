@@ -407,6 +407,20 @@ a.logo span {
     margin-bottom: 4rem;
 }
 
+/* Gallery has no difficulty sidebar, so its full-width grid fits more (narrower)
+   auto-fill columns than Portfolio Search. Above the sidebar breakpoint, cap the
+   gallery grid to the same width as Search's content column (container − 300px
+   sidebar − 40px gap) and center it, so gallery cards are the same size as
+   portfolio-search cards and long species names stay on one line. At ≤960px the
+   sidebar collapses and the two pages already match. */
+@media (min-width: 961px) {
+    #gallery-grid {
+        max-width: calc(100% - 340px);
+        margin-left: auto;
+        margin-right: auto;
+    }
+}
+
 .tribute-card {
     --rarity-color: var(--glass-border);
     --rarity-glow: transparent;
