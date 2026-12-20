@@ -1,7 +1,7 @@
 {
   "version": 1,
   "description": "Baseline snapshots for cards-config.json. Regenerate with: node test-cards.js --update-snapshots",
-  "generated_at": "2026-12-19T02:01:21.674Z",
+  "generated_at": "2026-12-20T02:22:18.980Z",
   "card_count": 232,
   "snapshot_cases": [
     {
@@ -857,7 +857,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 1,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "72": {
@@ -867,7 +867,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 2,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "73": {
@@ -877,7 +877,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 3,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "74": {
@@ -887,7 +887,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 1,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "75": {
@@ -897,7 +897,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 8,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "76": {
@@ -907,7 +907,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 9,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "77": {
@@ -917,7 +917,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 10,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "78": {
@@ -927,7 +927,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 11,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "79": {
@@ -937,7 +937,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 3,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "80": {
@@ -947,7 +947,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 2,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "81": {
@@ -957,7 +957,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 2,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "82": {
@@ -967,7 +967,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 3,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "83": {
@@ -977,7 +977,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 3,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "84": {
@@ -987,7 +987,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 4,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "85": {
@@ -997,7 +997,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 8,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "86": {
@@ -1007,7 +1007,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 9,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "87": {
@@ -1017,7 +1017,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 3,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "88": {
@@ -1027,7 +1027,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 2,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "89": {
@@ -1037,7 +1037,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 2,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "90": {
@@ -1047,7 +1047,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 4,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "91": {
@@ -1057,7 +1057,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 1,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "92": {
@@ -1067,7 +1067,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 2,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "93": {
@@ -1077,7 +1077,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 3,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "94": {
@@ -1087,7 +1087,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 3,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "95": {
@@ -1097,7 +1097,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 10,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "96": {
@@ -1107,7 +1107,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 11,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "97": {
@@ -1117,7 +1117,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 2,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "98": {
@@ -1127,7 +1127,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 2,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "99": {
@@ -1137,7 +1137,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 3,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "100": {
@@ -1147,7 +1147,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 2,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "101": {
@@ -1157,7 +1157,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 3,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "102": {
@@ -1167,7 +1167,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 8,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "103": {
@@ -1177,7 +1177,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 9,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "104": {
@@ -1187,7 +1187,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 10,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "105": {
@@ -1197,7 +1197,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 11,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "106": {
@@ -1207,7 +1207,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 4,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "107": {
@@ -1217,7 +1217,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 8,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "108": {
@@ -1227,7 +1227,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 9,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "109": {
@@ -1237,7 +1237,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 10,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "110": {
@@ -1247,7 +1247,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 11,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "111": {
@@ -1257,7 +1257,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 3,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "112": {
@@ -1267,7 +1267,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 4,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "113": {
@@ -1277,7 +1277,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 2,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "114": {
@@ -1287,7 +1287,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 3,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "115": {
@@ -1297,7 +1297,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 2,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "116": {
@@ -1307,7 +1307,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 3,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "117": {
@@ -1317,7 +1317,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 1,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "118": {
@@ -1327,7 +1327,7 @@
       "generation": "Retrocene",
       "is_generic": false,
       "slot": 2,
-      "start_block": 110611473,
+      "start_block": 112493991,
       "end_block": null
     },
     "119": {

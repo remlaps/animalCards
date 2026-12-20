@@ -21,6 +21,7 @@ on:
     branches:
       - master
       - new-cards-for-2026Q4
+      - staging
       # - 'new-cards-*'      # uncomment to preview every new-cards branch
   workflow_dispatch:
 

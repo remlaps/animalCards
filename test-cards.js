@@ -323,8 +323,8 @@ async function testGenericWindow(cfg) {
     const hash = 'a'.repeat(64);
     const cases = [
         { serial: '100000.0', gen: 'Retrocene' },
-        { serial: '112104513.0', gen: 'Retrocene' },
-        { serial: '112104514.0', gen: 'Paleocene' },
+        { serial: '113357990.0', gen: 'Retrocene' },
+        { serial: '113357991.0', gen: 'Paleocene' },
         { serial: '120000000.0', gen: 'Paleocene' }
     ];
     for (const tc of cases) {
