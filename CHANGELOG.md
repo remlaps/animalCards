@@ -1,0 +1,30 @@
+# Changelog
+
+All notable changes to animalCards are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/),
+and this project adheres to [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [1.0.0] - 2026-12-20
+
+### Added
+- 2026Q4 species batch (cards 71–118) with the 12/5/4/4/3 slot layout and the
+  updated burn-minimum schedule, activating at block 112493991.
+- Generations framework (Retrocene/Paleocene), with future generations
+  (Eocene–Holocene) seeded with far-future start-block sentinels.
+- Card number shown on leaderboard, portfolio-search, and gallery cards.
+- Fixed-size, proportional PNG export for earned and gallery cards.
+- Visible RPC retry state in the search/leaderboard loaders.
+
+### Changed
+- Card header reordered: species title, class, and rarity on separate lines
+  above the photo, with reserved heights so photos align.
+- Gallery cards widened to match portfolio-search card size.
+- Paleocene generation gated behind a far-future start block so it stays
+  hidden until its activation block is set.
+
+### Fixed
+- Stalled Steem RPC calls now time out and retry (with backoff) instead of
+  hanging indefinitely.

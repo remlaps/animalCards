@@ -22,6 +22,7 @@
  */
 const fs = require('fs');
 const path = require('path');
+const CardResolver = require('./card-resolver.js');
 
 const CONFIG = process.argv[2] || path.join(__dirname, 'cards-config.json');
 const cfg = JSON.parse(fs.readFileSync(CONFIG, 'utf8'));
@@ -42,6 +43,9 @@ if (Array.isArray(slotLayouts) && slotLayouts.length > 0) {
 }
 const VALID_RARITIES = new Set(['Generic', ...Object.keys(RARITY_SLOT_COUNTS)]);
 const MONOTONIC_ORDER = ['Common', 'Rare', 'Epic', 'Legendary', 'Mythic'];
+// Optional per-card reproduction field. Absent (or "sexed") = ordinary sexed species;
+// "unsexed"/"sex-changing"/"sex-changing-m2f"/"sex-changing-f2m" suppress the Male/Female label.
+const VALID_REPRODUCTION = new Set(['sexed', 'unsexed', 'sex-changing', 'sex-changing-m2f', 'sex-changing-f2m']);
 
 const errors = [];
 const warnings = [];
@@ -71,11 +75,75 @@ function checkMonotonic(values, label) {
 // Effective inclusive window; null means unbounded. Block numbers are integers.
 const cards = cfg.cards || [];
 
+// Generations (optional): named block eras that supply default card windows.
+// A card inherits its generation's start_block/end_block when it omits its own.
+const gensPresent = cfg.generations != null;
+const generationNames = new Set();
+if (gensPresent) {
+    if (!Array.isArray(cfg.generations)) {
+        errors.push('generations must be an array.');
+    } else {
+        const seenNum = new Set();
+        let prevNum = -Infinity;
+        cfg.generations.forEach((g, i) => {
+            if (typeof g !== 'object' || g === null || Array.isArray(g)) {
+                errors.push(`generations[${i}] must be an object.`);
+                return;
+            }
+            if (typeof g.name !== 'string' || g.name.trim() === '') {
+                errors.push(`generations[${i}] must have a non-empty string "name".`);
+            } else if (generationNames.has(g.name)) {
+                errors.push(`Duplicate generation name "${g.name}".`);
+            } else {
+                generationNames.add(g.name);
+            }
+            if (g.number != null) {
+                if (!Number.isInteger(g.number) || g.number < 0) {
+                    errors.push(`generations[${i}] ("${g.name}") number must be a non-negative integer.`);
+                } else {
+                    if (seenNum.has(g.number)) errors.push(`Duplicate generation number ${g.number}.`);
+                    seenNum.add(g.number);
+                    if (g.number < prevNum) warnings.push(`generations is not sorted ascending by number at index ${i}.`);
+                    prevNum = g.number;
+                }
+            }
+            if (g.start_block != null && !Number.isInteger(g.start_block)) {
+                errors.push(`generations[${i}] ("${g.name}") start_block must be an integer or null.`);
+            }
+            if (g.end_block != null && !Number.isInteger(g.end_block)) {
+                errors.push(`generations[${i}] ("${g.name}") end_block must be an integer or null.`);
+            }
+            if (g.start_block != null && g.end_block != null && g.end_block < g.start_block) {
+                errors.push(`generations[${i}] ("${g.name}") has end_block ${g.end_block} < start_block ${g.start_block}.`);
+            }
+        });
+        // Every card's `generation` (when present) must reference a defined name.
+        for (const c of cards) {
+            if (c.generation != null && typeof c.generation === 'string' && !generationNames.has(c.generation)) {
+                errors.push(`Card #${c.card_id} (${c.species}) references unknown generation "${c.generation}".`);
+            }
+        }
+    }
+}
+
 // 1. class_weights sum to 100
 const weights = cfg.class_weights || {};
 const weightSum = Object.values(weights).reduce((a, b) => a + b, 0);
 if (weightSum !== 100) {
     errors.push(`class_weights sum to ${weightSum}, expected 100.`);
+}
+
+// sex_labels (optional): parity -> label vocabulary, e.g. { odd: "Male", even: "Female" }.
+if (cfg.sex_labels != null) {
+    const sl = cfg.sex_labels;
+    if (typeof sl !== 'object' || typeof sl.odd !== 'string' || typeof sl.even !== 'string') {
+        errors.push('sex_labels must be an object with string "odd" and "even" (e.g. { "odd": "Male", "even": "Female" }).');
+    }
+}
+
+// award_mode (optional): who earns a card per block+asset.
+if (cfg.award_mode != null && cfg.award_mode !== 'all_burns' && cfg.award_mode !== 'winners_only') {
+    errors.push(`award_mode must be "all_burns" or "winners_only" (got "${cfg.award_mode}").`);
 }
 
 // 2. unique card_id
@@ -111,6 +179,9 @@ for (const c of cards) {
     }
     if (!Object.keys(weights).includes(c.class)) {
         errors.push(`Card #${c.card_id} (${c.species}) class "${c.class}" is not a key in class_weights.`);
+    }
+    if (c.reproduction != null && !VALID_REPRODUCTION.has(c.reproduction)) {
+        errors.push(`Card #${c.card_id} (${c.species}) has unknown reproduction "${c.reproduction}" (allowed: ${[...VALID_REPRODUCTION].join(', ')}).`);
     }
 }
 
@@ -150,11 +221,12 @@ for (const [key, group] of bySlot) {
     }
 }
 
-function effStart(c) { return c.start_block == null ? -Infinity : c.start_block; }
-function effEnd(c) { return c.end_block == null ? Infinity : c.end_block; }
+function effStart(c) { return CardResolver.effectiveBlockWindow(c, cfg).start; }
+function effEnd(c) { return CardResolver.effectiveBlockWindow(c, cfg).end; }
 function fmt(c) {
-    const s = c.start_block == null ? '∞' : c.start_block;
-    const e = c.end_block == null ? '∞' : c.end_block;
+    const w = CardResolver.effectiveBlockWindow(c, cfg);
+    const s = Number.isFinite(w.start) ? w.start : '-∞';
+    const e = Number.isFinite(w.end) ? w.end : '∞';
     return `${s}..${e}`;
 }
 
@@ -222,6 +294,17 @@ if (rd) {
         }
     }
     const rar = rd.rarities || {};
+    // Every rarity must be explicitly declared, with both asset floors. difficulty.js
+    // coerces a missing rarity OR a missing asset value to a 0 floor (Number(x) || 0)
+    // while the monotonicity checks below skip null/undefined values, so an omitted
+    // tier/asset could silently become cheaper than a lower tier without being flagged.
+    // Require all five tiers, and (per the checks below) both assets per tier.
+    for (const r of MONOTONIC_ORDER) {
+        if (!Object.prototype.hasOwnProperty.call(rar, r)) {
+            errors.push(`rarity_difficulty.rarities is missing "${r}". All five rarities (` +
+                'Common, Rare, Epic, Legendary, Mythic) must be declared.');
+        }
+    }
     for (const [r, s] of Object.entries(rar)) {
         if (!VALID_RARITIES.has(r) || r === 'Generic') {
             errors.push(`rarity_difficulty.rarities has unknown rarity "${r}".`);
@@ -230,8 +313,8 @@ if (rd) {
         if (typeof s.base_min_burn_steem !== 'number' || s.base_min_burn_steem < 0) {
             errors.push(`rarity_difficulty.rarities["${r}"].base_min_burn_steem must be a number >= 0.`);
         }
-        if (s.base_min_burn_sbd != null && (typeof s.base_min_burn_sbd !== 'number' || s.base_min_burn_sbd < 0)) {
-            errors.push(`rarity_difficulty.rarities["${r}"].base_min_burn_sbd must be a number >= 0 or omitted.`);
+        if (typeof s.base_min_burn_sbd !== 'number' || s.base_min_burn_sbd < 0) {
+            errors.push(`rarity_difficulty.rarities["${r}"].base_min_burn_sbd must be a number >= 0.`);
         }
     }
     

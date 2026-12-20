@@ -84,6 +84,22 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // Default to the user's input if coming from another page with a query param? Optional.
 
+    // Surface Steem RPC retry state in the loader so a busy/slow node doesn't
+    // look like a frozen page (callSteem retries transient errors with backoff).
+    api.onRetry = (info) => {
+        if (!info || !loadingProgress) return;
+        if (info.phase === 'retrying') {
+            const why = info.reason === 'busy' ? 'Steem node busy'
+                      : info.reason === 'timeout' ? 'Steem node not responding'
+                      : 'Steem node error';
+            loadingProgress.textContent = `${why} — retrying (attempt ${info.retry}/${info.retries})…`;
+        } else if (info.phase === 'recovered') {
+            loadingProgress.textContent = 'Steem node recovered — continuing…';
+        } else if (info.phase === 'failed') {
+            loadingProgress.textContent = 'Steem node unavailable.';
+        }
+    };
+
     renderDifficultyDashboard();
 
     searchForm.addEventListener('submit', async (e) => {
@@ -142,11 +158,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }
             });
 
-            // Track the searched account's transfers (for stats) and the per-block,
-            // per-asset max burner (for winner determination). An exact tie for the
-            // max burn means no one wins that block+asset.
+            // Track the searched account's own transfers (for the stats line) and every
+            // burn in scope (for award derivation). The award *policy* — who earns a
+            // card and who is downgraded — lives in the engine (card-resolver.js).
             const transfers = [];
-            const blocksData = {};
+            const allBurns = [];
             for (const item of history) {
                 const op = item.op;
                 if (op[0] !== 'transfer' || op[1].to !== 'null') continue;
@@ -154,6 +170,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const [valStr, asset] = op[1].amount.split(' ');
                 const val = parseFloat(valStr);
                 if (asset !== 'STEEM' && asset !== 'SBD') continue;
+
+                allBurns.push({ account: from, block: item.block, asset, amount: val, trxId: item.trx_id });
 
                 // Record the searched account's own burns for the stats line.
                 if (from === account) {
@@ -168,47 +186,44 @@ document.addEventListener('DOMContentLoaded', async () => {
                         timestamp: item.timestamp
                     });
                 }
-
-                if (!blocksData[item.block]) {
-                    blocksData[item.block] = {
-                        STEEM: { maxBurn: 0, winners: [], timestamp: item.timestamp },
-                        SBD: { maxBurn: 0, winners: [], timestamp: item.timestamp }
-                    };
-                }
-                const slot = blocksData[item.block][asset];
-                if (val > slot.maxBurn) {
-                    slot.maxBurn = val;
-                    slot.winners = [{ account: from, trx_id: item.trx_id, timestamp: item.timestamp }];
-                } else if (val === slot.maxBurn && !slot.winners.some(w => w.trx_id === item.trx_id)) {
-                    // Exact tie for the top burn → both (all) tied accounts
-                    // win a downgraded card.
-                    slot.winners.push({ account: from, trx_id: item.trx_id, timestamp: item.timestamp });
-                }
             }
+            const burnWinners = CardResolver.findBurnWinners(allBurns);
 
-            // 3) Compute the account's totals and the newest-first block list from the
-            //    data already gathered. No per-block fetch or verification needed —
-            //    the null history already gave us exact block numbers and trx ids.
+            // 3) Compute the account's totals. Award derivation (who earns a card and
+            //    who is downgraded) happens per block below, via the engine's
+            //    deriveBurnAwards() driven by config's award_mode.
             const totalSteem = transfers.reduce((s, t) => s + (t.unit === 'STEEM' ? t.amount : 0), 0);
             const totalSbd = transfers.reduce((s, t) => s + (t.unit === 'SBD' ? t.amount : 0), 0);
             const burnTransactionCount = transfers.length;
-            const blockNums = Object.keys(blocksData).sort((a, b) => b - a); // Newest first
+
+            // The account's own burns, grouped by block (one card per burn).
+            const transfersByBlock = {};
+            for (const t of transfers) {
+                (transfersByBlock[t.block] = transfersByBlock[t.block] || []).push(t);
+            }
+            const awardBlocks = Object.keys(transfersByBlock).map(Number).sort((a, b) => b - a); // Newest first
 
             let processed = 0;
-            loadingStatus.textContent = 'Identifying BurnMaxxers...';
-            loadingProgress.textContent = `Checked 0 of ${blockNums.length.toLocaleString()} BurnMaxxer operations`;
+            loadingStatus.textContent = 'Resolving your burn cards...';
+            loadingProgress.textContent = `Checked 0 of ${awardBlocks.length.toLocaleString()} burn blocks`;
 
-            async function processBlock(blockNumStr) {
-                const blockNum = Number(blockNumStr);
-                const bData = blocksData[blockNum];
+            async function processBlock(blockNum) {
+                const myBurns = transfersByBlock[blockNum] || [];
                 const found = [];
 
-                // Only fetch the block if this account won an asset in it. Grabbing the
-                // block once yields the authoritative header timestamp (account-history
-                // timestamps run 3s behind the real block time).
-                const accountWon = bData.STEEM.winners.some(we => we.account === account) || bData.SBD.winners.some(we => we.account === account);
+                // The engine decides who earns a card and who is downgraded, per the
+                // config's award_mode.
+                const awards = CardResolver.deriveBurnAwards(
+                    myBurns.map(t => ({ account: account, block: blockNum, asset: t.unit, amount: t.amount, trxId: t.trx_id })),
+                    { mode: getAwardMode() },
+                    burnWinners
+                );
+
+                // Fetch the block header once (authoritative timestamp) only when this
+                // account earned a *full* card here; otherwise fall back to the
+                // account-history timestamp (+3s correction below).
                 let blockTimestamp = null;
-                if (accountWon) {
+                if (awards.some(a => a.isWin)) {
                     try {
                         const block = await api.getBlock(blockNum);
                         if (block && block.timestamp) blockTimestamp = block.timestamp;
@@ -221,27 +236,24 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const fallbackTimestamp = (slotTs) =>
                     new Date(new Date(slotTs + 'Z').getTime() + 3000).toISOString().slice(0, 19);
 
-                for (const asset of ['STEEM', 'SBD']) {
-                    const slot = bData[asset];
-                    // Find this account's winning entry (if any) in the winners array.
-                    const winEntry = slot.winners.find(we => we.account === account);
-                    if (winEntry) {
-                        const isTie = slot.winners.length > 1;
-                        const serial = `${blockNum}.${asset === 'STEEM' ? 0 : 1}`;
-                        const resolved = await api.resolveCardForBlock(serial, winEntry.trx_id, { winningBurnAmount: slot.maxBurn, tie: isTie });
-                        found.push({
-                            account: account,
-                            status: resolved.status,
-                            className: resolved.className,
-                            rarity: resolved.rarity,
-                            card: resolved.card,
-                            generic_reason: resolved.generic_reason || null,
-                            block: blockNum,
-                            trx_id: winEntry.trx_id,
-                            serial: serial,
-                            timestamp: blockTimestamp || fallbackTimestamp(slot.timestamp)
-                        });
-                    }
+                const tsByTrx = {};
+                for (const t of myBurns) tsByTrx[t.trx_id] = t.timestamp;
+
+                for (const a of awards) {
+                    const resolved = await api.resolveCardForBlock(a.serial, a.trxId, { winningBurnAmount: a.amount, downgrade: a.downgrade });
+                    found.push({
+                        account: account,
+                        status: resolved.status,
+                        className: resolved.className,
+                        rarity: resolved.rarity,
+                        card: resolved.card,
+                        generic_reason: resolved.generic_reason || null,
+                        block: blockNum,
+                        trx_id: a.trxId,
+                        serial: a.serial,
+                        won: a.isWin,
+                        timestamp: blockTimestamp || fallbackTimestamp(tsByTrx[a.trxId])
+                    });
                 }
 
                 return found;
@@ -251,11 +263,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             const tickingProcessBlock = async (blockNum) => {
                 const result = await processBlock(blockNum);
                 processed++;
-                loadingProgress.textContent = `Checked ${processed.toLocaleString()} of ${blockNums.length.toLocaleString()} BurnMaxxer operations`;
+                loadingProgress.textContent = `Checked ${processed.toLocaleString()} of ${awardBlocks.length.toLocaleString()} burn blocks`;
                 return result;
             };
 
-            const perBlockCards = await mapWithConcurrency(blockNums, BLOCK_CONCURRENCY, tickingProcessBlock);
+            const perBlockCards = await mapWithConcurrency(awardBlocks, BLOCK_CONCURRENCY, tickingProcessBlock);
             const wonCards = perBlockCards.flat();
 
             header.textContent = `Portfolio for @${account}`;
@@ -268,30 +280,33 @@ document.addEventListener('DOMContentLoaded', async () => {
             const rarityRank = { Common: 0, Rare: 1, Epic: 2, Legendary: 3, Mythic: 4 };
             const summaryMap = new Map();
             for (const m of wonCards) {
-                let label, cls, rarity;
+                let label, cls, rarity, generation;
                 if (m.status === 'none') {
                     // Placeholder — no card released yet for this class/rarity slot.
                     label = `${m.className} — placeholder`;
                     cls = m.className;
                     rarity = m.rarity;
+                    generation = '';
                 } else {
                     label = m.card.species;
                     cls = m.card.class;
                     rarity = m.status === 'generic' ? m.rarity : m.card.rarity;
+                    generation = m.card.generation || '';
                 }
-                const key = `${cls}|${label}|${rarity}`;
+                // Different generations of the same species are distinct cards.
+                const key = `${cls}|${label}|${rarity}|${generation}`;
                 if (!summaryMap.has(key)) {
-                    summaryMap.set(key, { label, cls, rarity, count: 0 });
+                    summaryMap.set(key, { label, cls, rarity, generation, count: 0 });
                 }
                 summaryMap.get(key).count++;
             }
             const summaryRows = Array.from(summaryMap.values());
-            const totalCards = summaryRows.reduce((sum, r) => sum + r.count, 0);
 
             // Sortable column configuration.
             const summaryColumns = [
                 { key: 'label', label: 'Species', type: 'string' },
                 { key: 'cls', label: 'Class', type: 'string' },
+                { key: 'generation', label: 'Generation', type: 'string' },
                 { key: 'rarity', label: 'Rarity', type: 'rarity' },
                 { key: 'count', label: 'Count', type: 'number' }
             ];
@@ -312,7 +327,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             };
 
             const renderSummary = () => {
-                const sorted = [...summaryRows].sort((a, b) => {
+                // Respect the generation filter (species/class/rarity stay grid-only).
+                const visibleRows = state.generation ? summaryRows.filter(r => r.generation === state.generation) : summaryRows;
+                const totalCards = visibleRows.reduce((sum, r) => sum + r.count, 0);
+                const sorted = [...visibleRows].sort((a, b) => {
                     const v = compareSummary(a, b, summarySortKey, summarySortDir);
                     if (v !== 0) return v;
                     // Stable tie-break: rarity desc, then count desc.
@@ -335,11 +353,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 <tr style="border-bottom: 1px solid var(--border-color, rgba(128,128,128,0.15));">
                                     <td style="padding: 0.5rem 0.75rem; font-weight: 600;">${r.label}</td>
                                     <td style="padding: 0.5rem 0.75rem;">${r.cls}</td>
+                                    <td style="padding: 0.5rem 0.75rem;">${r.generation || ''}</td>
                                     <td style="padding: 0.5rem 0.75rem;">${r.rarity || ''}</td>
                                     <td style="padding: 0.5rem 0.75rem; text-align: right;">${r.count}</td>
                                 </tr>`).join('')}
                             <tr style="border-top: 2px solid var(--text-secondary, #888); font-weight: 700;">
-                                <td style="padding: 0.5rem 0.75rem;" colspan="3">Total</td>
+                                <td style="padding: 0.5rem 0.75rem;" colspan="4">Total</td>
                                 <td style="padding: 0.5rem 0.75rem; text-align: right;">${totalCards}</td>
                             </tr>
                         </tbody>
@@ -367,10 +386,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             // Normalize each won card into a renderable item.
             const normalizeCard = (m) => {
                 if (m.status === 'none') {
-                    return { isPlaceholder: true, species: `${m.className} — placeholder`, cls: m.className, rarity: m.rarity || '', image_url: null, is_generic: false, generation: '', photo_credit: '', account: m.account, serial: m.serial, timestamp: m.timestamp, trx_id: m.trx_id, generic_reason: m.generic_reason || null };
+                    return { isPlaceholder: true, species: `${m.className} — placeholder`, cls: m.className, rarity: m.rarity || '', image_url: null, is_generic: false, generation: '', photo_credit: '', account: m.account, serial: m.serial, timestamp: m.timestamp, trx_id: m.trx_id, generic_reason: m.generic_reason || null, card_id: null };
                 }
                 const rarity = m.status === 'generic' ? (m.rarity || m.card.rarity) : m.card.rarity;
-                return { isPlaceholder: false, species: m.card.species, cls: m.card.class, rarity, image_url: m.card.image_url, is_generic: m.card.is_generic, generation: m.card.generation, photo_credit: m.card.photo_credit, account: m.account, serial: m.serial, timestamp: m.timestamp, trx_id: m.trx_id, generic_reason: m.generic_reason || null };
+                return { isPlaceholder: false, species: m.card.species, cls: m.card.class, rarity, image_url: m.card.image_url, is_generic: m.card.is_generic, reproduction: m.card.reproduction, generation: m.card.generation, photo_credit: m.card.photo_credit, account: m.account, serial: m.serial, timestamp: m.timestamp, trx_id: m.trx_id, generic_reason: m.generic_reason || null, card_id: m.card.card_id };
             };
             const displayCards = wonCards.map(normalizeCard);
 
@@ -379,6 +398,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const filterSpecies = document.getElementById('filter-species');
             const filterClass = document.getElementById('filter-class');
             const filterRarity = document.getElementById('filter-rarity');
+            const filterGeneration = document.getElementById('filter-generation');
             const sortBy = document.getElementById('sort-by');
             const sortDirBtn = document.getElementById('sort-dir');
             const clearFiltersBtn = document.getElementById('clear-filters');
@@ -389,21 +409,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             const activeViewBtn = viewToggle.querySelector('.view-btn.active');
             const state = {
                 view: activeViewBtn ? activeViewBtn.dataset.view : 'all',
-                species: '', cls: '', rarity: '',
+                species: '', cls: '', rarity: '', generation: '',
                 sortKey: 'serial', sortDir: 'desc'
             };
 
-            // If the user was previously in Unique view, re-apply the side effects
-            // that the click handler normally sets (hide serial sort, switch to count).
-            if (state.view === 'unique') {
-                if (state.sortKey === 'serial') {
-                    state.sortKey = 'count';
-                    state.sortDir = 'desc';
-                    sortBy.value = 'count';
-                    sortDirBtn.innerHTML = 'Sort ▼';
-                }
-                serialSortOption.hidden = true;
-            }
+            // Serial sort is available in both the all-cards and unique views, so
+            // there is no special-casing to apply when restoring the active view.
 
             // Populate filter dropdowns from the cards actually present.
             // When rankMap is provided (e.g. { Common:0, Rare:1, … }), options sort
@@ -422,11 +433,13 @@ document.addEventListener('DOMContentLoaded', async () => {
             fillSelect(filterSpecies, displayCards.map(c => c.species));
             fillSelect(filterClass, displayCards.map(c => c.cls));
             fillSelect(filterRarity, displayCards.map(c => c.rarity), rarityRankAll);
+            fillSelect(filterGeneration, displayCards.map(c => c.generation).filter(Boolean));
 
             const getFilteredCards = () => displayCards.filter(c =>
                 (!state.species || c.species === state.species) &&
                 (!state.cls || c.cls === state.cls) &&
-                (!state.rarity || c.rarity === state.rarity));
+                (!state.rarity || c.rarity === state.rarity) &&
+                (!state.generation || c.generation === state.generation));
 
             // Parse a card's serial ("BLOCK.SUFFIX") into sortable numeric parts.
             const serialParts = (serial) => {
@@ -484,14 +497,19 @@ const verifyBadge = (c) => `<span class="verify-badge" title="Hash: ${c.trx_id}"
                     : `<span style="font-size:0.75rem;">Serial: <strong style="color:var(--text-primary);">${c.serial}</strong></span>`;
                 const timeSpan = `<span style="font-size:0.75rem;">${formatGMT(c.timestamp)}</span>`;
                 const countSpan = showCount ? `<span style="font-size:0.75rem;">Quantity: <strong style="color:var(--text-primary);">${count}</strong></span>` : '';
+                const sexLabel = cardSexLabel(c, serials, getSexLabels());
+                const sexSpan = sexLabel ? `<span style="font-size:0.75rem; font-weight:600;">${sexLabel}</span>` : '';
                 if (c.isPlaceholder) {
                     cardEl.innerHTML = `
+                            <div class="card-header">
+                                <h3 class="card-species pending-card-species">Card Not Released Yet</h3>
+                                <div class="card-class">${c.cls}</div>
+                                ${c.rarity ? `<div class="card-rarity">${c.rarity}</div>` : ''}
+                            </div>
                             <div class="card-image-container pending-card-image">
                                 <span class="pending-icon">✦</span>
                             </div>
                             <div class="card-content">
-                                <div class="card-class">${c.cls} • ${c.rarity || ''} • Awaiting Release</div>
-                                <h3 class="card-species pending-card-species">Card Not Released Yet</h3>
                                 <p class="card-attribution">Winner: @${c.account}</p>
                                 <div class="card-meta">
                                     ${countSpan}
@@ -502,14 +520,19 @@ const verifyBadge = (c) => `<span class="verify-badge" title="Hash: ${c.trx_id}"
                             </div>`;
                 } else {
                     cardEl.innerHTML = `
+                            <div class="card-header">
+                                ${c.card_id != null ? `<div class="card-number">Card #${c.card_id}</div>` : ''}
+                                <h3 class="card-species">${c.species}</h3>
+                                <div class="card-class">${c.cls}</div>
+                                <div class="card-rarity">${c.rarity}</div>
+                            </div>
                             ${cardImageTag(c, { badge: showCount ? `<span class="card-count-badge">×${count}</span>` : '' })}
                             <div class="card-content">
-                                <div class="card-class">${c.cls} • ${c.rarity}</div>
-                                <h3 class="card-species">${c.species}</h3>
                                 ${c.is_generic ? `<p style="color: var(--text-secondary); font-size: 0.8rem; font-style: italic; margin-top: 0.25rem;">${c.generic_reason === 'below_minimum' ? 'The burn was below the minimum required for any species card this block, so no species card was issued.' : 'A specific species will be released in the future.'}</p>` : ''}
                                 <p class="card-attribution" title="${beneficiaryTip(api, c.rarity)}">Winner: @${c.account} • Generation: ${c.generation} • Photo by ${c.photo_credit}</p>
                                 <div class="card-meta">
                                     ${countSpan}
+                                    ${sexSpan}
                                     ${showCount ? '' : serialSpan}
                                     ${showCount ? '' : timeSpan}
                                     ${verifyBadge(c)}
@@ -531,7 +554,8 @@ const verifyBadge = (c) => `<span class="verify-badge" title="Hash: ${c.trx_id}"
                     // Collapse duplicate (class, species, rarity) into one card with a count.
                     const groups = new Map();
                     for (const c of filtered) {
-                        const key = `${c.cls}|${c.species}|${c.rarity}`;
+                        // Different generations of the same species are distinct cards.
+                        const key = `${c.cls}|${c.species}|${c.rarity}|${c.generation}`;
                         if (!groups.has(key)) groups.set(key, { item: c, serials: [] });
                         groups.get(key).serials.push(c.serial);
                     }
@@ -540,6 +564,18 @@ const verifyBadge = (c) => `<span class="verify-badge" title="Hash: ${c.trx_id}"
                         // Sort by the number of copies (count) of each unique card.
                         const dir = state.sortDir === 'asc' ? 1 : -1;
                         groupList.sort((a, b) => dir * (a.serials.length - b.serials.length));
+                    } else if (state.sortKey === 'serial') {
+                        // Sort unique cards by their earliest serial (lowest block.suffix).
+                        const dir = state.sortDir === 'asc' ? 1 : -1;
+                        groupList.forEach(g => {
+                            let best = null;
+                            for (const s of g.serials) {
+                                const p = serialParts(s);
+                                if (!best || p.block < best.block || (p.block === best.block && p.suffix < best.suffix)) best = p;
+                            }
+                            g._serial = best || { block: 0, suffix: 0 };
+                        });
+                        groupList.sort((a, b) => dir * ((a._serial.block - b._serial.block) || (a._serial.suffix - b._serial.suffix)));
                     } else {
                         groupList.sort((a, b) => {
                             const val = compareItems(a.item, b.item);
@@ -566,24 +602,14 @@ const verifyBadge = (c) => `<span class="verify-badge" title="Hash: ${c.trx_id}"
                 state.view = btn.dataset.view;
                 viewToggle.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active', b === btn));
 
-                if (state.view === 'unique') {
-                    // Serial sort only applies to the all-cards view; switch to count
-                    // (the natural default for quantity view) and hide the serial option.
-                    if (state.sortKey === 'serial') {
-                        state.sortKey = 'count';
-                        state.sortDir = 'desc';
-                        sortBy.value = 'count';
-                        sortDirBtn.innerHTML = 'Sort ▼';
-                    }
-                    serialSortOption.hidden = true;
-                } else {
-                    serialSortOption.hidden = false;
-                }
+                // Serial sort works in both views now; keep the serial option visible.
+                serialSortOption.hidden = false;
                 renderGrid();
             });
             filterSpecies.addEventListener('change', () => { state.species = filterSpecies.value; renderGrid(); });
             filterClass.addEventListener('change', () => { state.cls = filterClass.value; renderGrid(); });
             filterRarity.addEventListener('change', () => { state.rarity = filterRarity.value; renderGrid(); });
+            filterGeneration.addEventListener('change', () => { state.generation = filterGeneration.value; renderGrid(); renderSummary(); });
             sortBy.addEventListener('change', () => { state.sortKey = sortBy.value; renderGrid(); });
             sortDirBtn.addEventListener('click', () => {
                 state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
@@ -594,9 +620,11 @@ const verifyBadge = (c) => `<span class="verify-badge" title="Hash: ${c.trx_id}"
                 state.species = '';
                 state.cls = '';
                 state.rarity = '';
+                state.generation = '';
                 filterSpecies.value = '';
                 filterClass.value = '';
                 filterRarity.value = '';
+                filterGeneration.value = '';
                 renderGrid();
             });
             renderSummary();

@@ -12,8 +12,11 @@
     "Legendary": 8,
     "Mythic": 16
   },
+  "sex_labels": { "odd": "Male", "even": "Female" },
+  "award_mode": "all_burns",
 "slot_layouts": [
-    { "block": 0, "Common": 8, "Rare": 3, "Epic": 2, "Legendary": 2, "Mythic": 1 }
+    { "block": 0, "Common": 8, "Rare": 3, "Epic": 2, "Legendary": 2, "Mythic": 1 },
+    { "block": 112493991 , "Common": 12, "Rare": 5, "Epic": 4, "Legendary": 4, "Mythic": 3 }
   ],
   "rarity_difficulty": {
     "enabled_block": 108954600,
@@ -26,6 +29,10 @@
         "base_min_burns_steem": { "Common": 0.001, "Rare": 0.019, "Epic": 0.038, "Legendary": 0.076, "Mythic": 0.152 },
         "base_min_burns_sbd": { "Common": 0.001, "Rare": 0.002, "Epic": 0.004, "Legendary": 0.008, "Mythic": 0.016 }
 
+      },
+      { "block": 112493991,
+        "base_min_burns_steem": { "Common": 0.001, "Rare": 0.020, "Epic": 0.030, "Legendary": 0.040, "Mythic": 0.050 },
+        "base_min_burns_sbd": { "Common": 0.001, "Rare": 0.002, "Epic": 0.003, "Legendary": 0.004, "Mythic": 0.005 }
       }
     ],
     "rarities": {
@@ -36,6 +43,16 @@
       "Mythic":    { "base_min_burn_steem": 0.001, "base_min_burn_sbd": 0.001 }
     }
   },
+  "generations": [
+    { "number": 0, "name": "Retrocene",   "start_block": 0,         "end_block": 999999998 },
+    { "number": 1, "name": "Paleocene",   "start_block": 999999999, "end_block": null },
+    { "number": 2, "name": "Eocene",      "start_block": 1000000000, "end_block": null },
+    { "number": 3, "name": "Oligocene",   "start_block": 1000000001, "end_block": null },
+    { "number": 4, "name": "Miocene",     "start_block": 1000000002, "end_block": null },
+    { "number": 5, "name": "Pliocene",    "start_block": 1000000003, "end_block": null },
+    { "number": 6, "name": "Pleistocene", "start_block": 1000000004, "end_block": null },
+    { "number": 7, "name": "Holocene",    "start_block": 1000000005, "end_block": null }
+  ],
   "cards": [
     {
       "card_id": 1,
@@ -44,7 +61,7 @@
       "rarity": "Generic",
       "image_url": "https://i.postimg.cc/T1Pp87nX/Red-tailed-Hawk-Northern-Mockingbird.png",
       "is_generic": true,
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "remlaps"
     },
     {
@@ -54,7 +71,7 @@
       "rarity": "Generic",
       "image_url": "https://i.postimg.cc/Njz4HVzq/Generic-Fish-Mollusk-and-Crustacean.png",
       "is_generic": true,
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#268310437)"
     },
     { "card_id": 3,
@@ -63,7 +80,7 @@
       "rarity": "Generic",
       "image_url": "https://i.postimg.cc/cLfdPyG4/Generic-Mammal.png",
       "is_generic": true,
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "Gemini"
     },
     {
@@ -73,7 +90,7 @@
       "rarity": "Generic",
       "image_url": "https://i.postimg.cc/c172qxr9/Generic-Reptile-and-Amphibian.png",
       "is_generic": true,
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "Gemini"
     },
     {
@@ -83,7 +100,7 @@
       "rarity": "Common",
       "slot": 0,
       "image_url": "https://i.postimg.cc/pLqBN7wc/Turkey-Vulture.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "remlaps"
     },
     {
@@ -93,17 +110,17 @@
       "rarity": "Common",
       "slot": 1,
       "image_url": "https://i.postimg.cc/5tFd6wS4/American-Robin.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "remlaps"
     },
     {
       "card_id": 9,
-      "species": "American Bald Eagle",
+      "species": "Bald Eagle",
       "class": "Bird",
       "rarity": "Legendary",
       "slot": 0,
       "image_url": "https://i.postimg.cc/TYvmpyp0/Bald-Eagle.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "remlaps"
     },
     {
@@ -113,7 +130,7 @@
       "rarity": "Rare",
       "slot": 0,
       "image_url": "https://i.postimg.cc/50fT4982/Common-Grackle.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "remlaps"
     },
     {
@@ -123,7 +140,7 @@
       "rarity": "Common",
       "slot": 2,
       "image_url": "https://i.postimg.cc/qvQBvpL5/Red-Tailed-Hawk.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "remlaps"
     },
     {
@@ -133,7 +150,7 @@
       "rarity": "Common",
       "slot": 3,
       "image_url": "https://i.postimg.cc/zfy6hy3B/Gray-Catbird.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "remlaps"
     },
     {
@@ -143,7 +160,7 @@
       "rarity": "Mythic",
       "slot": 0,
       "image_url": "https://i.postimg.cc/15j31qxP/California-Condor.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#266653255)"
     },
     {
@@ -153,7 +170,7 @@
       "rarity": "Common",
       "slot": 4,
       "image_url": "https://i.postimg.cc/bwjdL65f/Northern-Cardinal.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "remlaps"
     },
     {
@@ -163,7 +180,7 @@
       "rarity": "Common",
       "slot": 5,
       "image_url": "https://i.postimg.cc/GpT3vVFW/Blue-Jay.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "remlaps"
     },
     {
@@ -173,7 +190,7 @@
       "rarity": "Common",
       "slot": 6,
       "image_url": "https://i.postimg.cc/9Xnxnkyj/White-breasted-Nuthatch.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "remlaps"
     },
     {
@@ -183,7 +200,7 @@
       "rarity": "Common",
       "slot": 7,
       "image_url": "https://i.postimg.cc/TYWpVyRL/Black-Vulture.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "remlaps"
     },
     {
@@ -193,7 +210,7 @@
       "rarity": "Common",
       "slot": 0,
       "image_url": "https://i.postimg.cc/Qdb1dtVn/European-Rabbits-(Domestic).png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "pennsif"
     },
     {
@@ -203,7 +220,7 @@
       "rarity": "Common",
       "slot": 1,
       "image_url": "https://i.postimg.cc/sgd8Ynj6/White-tailed-Deer.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "remlaps"
     },
     {
@@ -213,7 +230,7 @@
       "rarity": "Common",
       "slot": 2,
       "image_url": "https://i.postimg.cc/DZpCN6qk/American-Red-Squirrel.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "remlaps"
     },
     {
@@ -223,7 +240,7 @@
       "rarity": "Rare",
       "slot": 1,
       "image_url": "https://i.postimg.cc/gkLYNBvV/American-Goldfinch.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "remlaps"
     },
     {
@@ -233,7 +250,7 @@
       "rarity": "Rare",
       "slot": 0,
       "image_url": "https://i.postimg.cc/RCp9M0pP/Eastern-Box-Turtle.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "remlaps"
     },
     {
@@ -243,7 +260,7 @@
       "rarity": "Common",
       "slot": 3,
       "image_url": "https://i.postimg.cc/NF1Yp8YD/Eastern-Cottontail.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "remlaps"
     },
     {
@@ -253,7 +270,7 @@
       "rarity": "Legendary",
       "slot": 0,
       "image_url": "https://i.postimg.cc/NjYXBbz4/Amur-Leopard.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#182303394)"
     }, 
     {
@@ -263,7 +280,7 @@
       "rarity": "Mythic",
       "slot": 0,
       "image_url": "https://i.postimg.cc/7ZtqcxG5/Mountain-Gorilla.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#194809806)"
     },
     {
@@ -273,7 +290,7 @@
       "rarity": "Common",
       "slot": 4,
       "image_url": "https://i.postimg.cc/sg9PzN93/Common-Dolphin.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#389940689)"
     }, 
     {
@@ -283,7 +300,7 @@
       "rarity": "Rare",
       "slot": 0,
       "image_url": "https://i.postimg.cc/PJxVvky4/Humpback-Whale.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#377069835)"
     },
     {
@@ -293,17 +310,18 @@
       "rarity": "Rare",
       "slot": 2,
       "image_url": "https://i.postimg.cc/vmz0Q3WY/Greylag-Goose.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "pennsif"
     },
     {
       "card_id": 29,
       "species": "Atlantic Goliath Grouper",
+      "reproduction": "sex-changing-f2m",
       "class": "Fish, Mollusk & Crustacean",
       "rarity": "Legendary",
       "slot": 0,
       "image_url": "https://i.postimg.cc/zvJspy8n/Atlantic-Goliath-Grouper.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#87945603)"
     },
     {
@@ -313,7 +331,7 @@
       "rarity": "Epic",
       "slot": 0,
       "image_url": "https://i.postimg.cc/9Qn7ykyK/Orca.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#163442613)"
     },
     {
@@ -323,7 +341,7 @@
       "rarity": "Legendary",
       "slot": 1,
       "image_url": "https://i.postimg.cc/DZHhgqxy/Great-White-Shark.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 rawpixel (#12014772)"
     },
     {
@@ -333,7 +351,7 @@
       "rarity": "Common",
       "slot": 0,
       "image_url": "https://i.postimg.cc/d1r7Gt97/Great_Barracuda.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#249985346)"
     },
     {
@@ -343,7 +361,7 @@
       "rarity": "Mythic",
       "slot": 0,
       "image_url": "https://i.postimg.cc/8PtK9qR4/Scalloped-Hammerhead.jpg",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "NOAA"
     },
     {
@@ -353,7 +371,7 @@
       "rarity": "Mythic",
       "slot": 0,
       "image_url": "https://i.postimg.cc/5yKTMGhZ/Galapagos-Land-Iguana.gif",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "Public Domain by Fran Hogan"
     },
     {
@@ -363,7 +381,7 @@
       "rarity": "Legendary",
       "slot": 1,
       "image_url": "https://i.postimg.cc/7ZzBhf8v/Bearded-Vulture.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#379971689)"
     },
     {
@@ -373,7 +391,7 @@
       "rarity": "Legendary",
       "slot": 1,
       "image_url": "https://i.postimg.cc/wMsWNvyt/Wisent-(European-Bison).png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#5229399)"
     },
     {
@@ -383,7 +401,7 @@
       "rarity": "Legendary",
       "slot": 0,
       "image_url": "https://i.postimg.cc/W16srpgy/Meadow-Viper.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 animalia.bio"
     },
     {
@@ -393,7 +411,7 @@
       "rarity": "Legendary",
       "slot": 1,
       "image_url": "https://i.postimg.cc/0NVZH4LS/Mallorcan-Midwife-Toad.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#9740822)"
     },
     {
@@ -403,7 +421,7 @@
       "rarity": "Rare",
       "slot": 1,
       "image_url": "https://i.postimg.cc/1zZkSTWY/Polar-Bear.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#177564977)"
     },
     {
@@ -413,7 +431,7 @@
       "rarity": "Epic",
       "slot": 1,
       "image_url": "https://i.postimg.cc/QMw0sWxk/Grey-headed-Flying-Fox.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#376248208)"
     },
     {
@@ -423,7 +441,7 @@
       "rarity": "Rare",
       "slot": 2,
       "image_url": "https://i.postimg.cc/XqRbCv8V/Raccoon-Dog.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#396024773)"
     },
     {
@@ -433,7 +451,7 @@
       "rarity": "Epic",
       "slot": 0,
       "image_url": "https://i.postimg.cc/ZnXvCsL3/Emperor-Penguin.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#250381532)"
     },
     {
@@ -443,7 +461,7 @@
       "rarity": "Epic",
       "slot": 1,
       "image_url": "https://i.postimg.cc/rwMxW3kj/Shoebill.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#198111360)"
     },
     {
@@ -453,7 +471,7 @@
       "rarity": "Epic",
       "slot": 0,
       "image_url": "https://i.postimg.cc/J4gSz3Cs/Mimic-Octopus.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#343280010)"
     },
     {
@@ -463,7 +481,7 @@
       "rarity": "Epic",
       "slot": 1,
       "image_url": "https://i.postimg.cc/kXxhq0sw/White-spotted-Eagle-Ray.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#335803913)"
     },
     {
@@ -473,7 +491,7 @@
       "rarity": "Epic",
       "slot": 0,
       "image_url": "https://i.postimg.cc/DyMmfNz5/Saltwater-Crocodile.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#144650115)"
     },
     {
@@ -483,7 +501,7 @@
       "rarity": "Epic",
       "slot": 1,
       "image_url": "https://i.postimg.cc/3RmbNz7D/Komodo-Dragon.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#244517846)"
     },
     {
@@ -493,7 +511,7 @@
       "rarity": "Rare",
       "slot": 0,
       "image_url": "https://i.postimg.cc/BQgNXwQ9/Spiny-Seahorse.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#334469779)"
     },
     {
@@ -503,7 +521,7 @@
       "rarity": "Rare",
       "slot": 1,
       "image_url": "https://i.postimg.cc/44FxsXph/Longnose_Filefish.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#298091631)"
     },
     {
@@ -513,7 +531,7 @@
       "rarity": "Common",
       "slot": 3,
       "image_url": "https://i.postimg.cc/DZ6d8Snt/Chevron-Butterflyfish.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#269596249)"
     },
     {
@@ -523,7 +541,7 @@
       "rarity": "Rare",
       "slot": 1,
       "image_url": "https://i.postimg.cc/5NWgnQtM/Hong-Kong-Warty-Newt.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#207898256)"
     },
     {
@@ -533,27 +551,29 @@
       "rarity": "Rare",
       "slot": 2,
       "image_url": "https://i.postimg.cc/VNg2cBdJ/Timber-Rattlesnake.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#371066406)"
     },
     {
       "card_id": 53,
-      "species": "Indian Longnosed Parrotfish",
+      "species": "Indian Longnose Parrotfish",
+      "reproduction": "sex-changing-f2m",
       "class": "Fish, Mollusk & Crustacean",
       "rarity": "Common",
       "slot": 1,
       "image_url": "https://i.postimg.cc/5yGN5mNC/Indian-Longnose-Parrotfish.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#397377955)"
     },
     {
       "card_id": 54,
       "species": "Mahsena Emperor",
+      "reproduction": "sex-changing-f2m",
       "class": "Fish, Mollusk & Crustacean",
       "rarity": "Common",
       "slot": 2,
       "image_url": "https://i.postimg.cc/8kyqK5dw/Mahsena-Emperor.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#397372781)"
     },
     {
@@ -563,7 +583,7 @@
       "rarity": "Rare",
       "slot": 2,
       "image_url": "https://i.postimg.cc/fbfwJs4N/Atlantic-Bluefin-Tuna.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#35422206)"
     },
     {
@@ -573,7 +593,7 @@
       "rarity": "Common",
       "slot": 0,
       "image_url": "https://i.postimg.cc/Y2WWP0Zy/Spotted-Salamander.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#264146445)"
     },
     {
@@ -583,7 +603,7 @@
       "rarity": "Common",
       "slot": 1,
       "image_url": "https://i.postimg.cc/k4F3TvJb/Indus-Valley-Bullfrog.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#379028516)"
     },
     {
@@ -593,7 +613,7 @@
       "rarity": "Common",
       "slot": 2,
       "image_url": "https://i.postimg.cc/qMzzdyVx/Flathead-Leaf-toed-Gecko.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#10614065)"
     },
     {
@@ -603,7 +623,7 @@
       "rarity": "Common",
       "slot": 3,
       "image_url": "https://i.postimg.cc/Dy9sjBJB/Leopard-Tortoise.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#9880084)"
     },
     {
@@ -613,7 +633,7 @@
       "rarity": "Common",
       "slot": 4,
       "image_url": "https://i.postimg.cc/0NFF4gv6/Yellow-headed-Poison-Dart-Frog.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#335881330)"
     },
     {
@@ -623,7 +643,7 @@
       "rarity": "Common",
       "slot": 4,
       "image_url": "https://i.postimg.cc/28nWbnyF/Blue-Land-Crab.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#61855021)"
     },
     {
@@ -633,7 +653,7 @@
       "rarity": "Common",
       "slot": 5,
       "image_url": "https://i.postimg.cc/HWZkNsxw/Balkan-Italic-Minnow.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#286798565)"
     },
     {
@@ -643,7 +663,7 @@
       "rarity": "Common",
       "slot": 6,
       "image_url": "https://i.postimg.cc/WbYStr4J/European-Lobster.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#314764047)"
     },
     {
@@ -653,7 +673,7 @@
       "rarity": "Common",
       "slot": 5,
       "image_url": "https://i.postimg.cc/mkJwpfJN/Western-White-bearded-Wildebeest.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#8679061)"
     },
     {
@@ -663,7 +683,7 @@
       "rarity": "Common",
       "slot": 7,
       "image_url": "https://i.postimg.cc/yY9f9hb3/Hawaiian-Convict-Surgeonfish.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#104052253)"
     },
     {
@@ -673,7 +693,7 @@
       "rarity": "Common",
       "slot": 5,
       "image_url": "https://i.postimg.cc/qBbZcMw9/Green-Iguana.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#105728733)"
     },
     {
@@ -683,7 +703,7 @@
       "rarity": "Common",
       "slot": 6,
       "image_url": "https://i.postimg.cc/3w0NFW7z/Virginia-Opossum.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#67819246)"
     },
     {
@@ -693,7 +713,7 @@
       "rarity": "Common",
       "slot": 7,
       "image_url": "https://i.postimg.cc/yYWHZtVV/South-American-Fur-Seal.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#61796675)"
     },
     {
@@ -703,7 +723,7 @@
       "rarity": "Common",
       "slot": 6,
       "image_url": "https://i.postimg.cc/rpyXqPZJ/European-Toad.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#197958738)"
     },
     {
@@ -713,8 +733,1705 @@
       "rarity": "Common",
       "slot": 7,
       "image_url": "https://i.postimg.cc/yYKfqSb5/Manu-Poison-Frog.png",
-      "generation": "unstable-test",
+      "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#120896894)"
+    },
+    {
+      "card_id": 71,
+      "species": "Harpy Eagle",
+      "class": "Bird",
+      "rarity": "Mythic",
+      "slot": 1,
+      "image_url": "https://i.postimg.cc/bw4bvdXc/Harpy-Eagle.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#83817359)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 72,
+      "species": "Northern Bald Ibis",
+      "class": "Bird",
+      "rarity": "Mythic",
+      "slot": 2,
+      "image_url": "https://i.postimg.cc/x1sQGbf4/Northern-Bald-Ibis.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#67298343)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 73,
+      "species": "Grizzly Bear",
+      "class": "Mammal",
+      "rarity": "Rare",
+      "slot": 3,
+      "image_url": "https://i.postimg.cc/tR1qNsbs/Grizzly_Bear.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#377524389)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 74,
+      "species": "Giant Panda",
+      "class": "Mammal",
+      "rarity": "Mythic",
+      "slot": 1,
+      "image_url": "https://i.postimg.cc/Kjs3Vwzn/Giant-Panda.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#199176824)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 75,
+      "species": "House Sparrow",
+      "class": "Bird",
+      "rarity": "Common",
+      "slot": 8,
+      "image_url": "https://i.postimg.cc/15j7J1f2/House-Sparrow.png",
+      "generation": "Retrocene",
+      "photo_credit": "remlaps",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 76,
+      "species": "Northern Mockingbird",
+      "class": "Bird",
+      "rarity": "Common",
+      "slot": 9,
+      "image_url": "https://i.postimg.cc/sxB72qsK/Northern-Mockingbird.png",
+      "generation": "Retrocene",
+      "photo_credit": "remlaps",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 77,
+      "species": "European Starling",
+      "class": "Bird",
+      "rarity": "Common",
+      "slot": 10,
+      "image_url": "https://i.postimg.cc/t4z580Tn/European-Starling.png",
+      "generation": "Retrocene",
+      "photo_credit": "remlaps",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 78,
+      "species": "European Goldfinch",
+      "class": "Bird",
+      "rarity": "Common",
+      "slot": 11,
+      "image_url": "https://i.postimg.cc/jq1W92KD/European-Goldfinch.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#329471410)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 79,
+      "species": "European Turtle Dove",
+      "class": "Bird",
+      "rarity": "Rare",
+      "slot": 3,
+      "image_url": "https://i.postimg.cc/wMBs8R4r/European-Turtle-Dove.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#162716302)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 80,
+      "species": "Chilean Flamingo",
+      "class": "Bird",
+      "rarity": "Epic",
+      "slot": 2,
+      "image_url": "https://i.postimg.cc/bv7hf76F/Chilean-Flamingo.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#305515629)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 81,
+      "species": "Andean Condor",
+      "class": "Bird",
+      "rarity": "Legendary",
+      "slot": 2,
+      "image_url": "https://i.postimg.cc/mZcmHcgv/Andean-Condor.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#332169450)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 82,
+      "species": "Black-crowned Crane",
+      "class": "Bird",
+      "rarity": "Legendary",
+      "slot": 3,
+      "image_url": "https://i.postimg.cc/Gm9tL1QX/Black-Crowned-Crane.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#204246294)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 83,
+      "species": "Atlantic Puffin",
+      "class": "Bird",
+      "rarity": "Epic",
+      "slot": 3,
+      "image_url": "https://i.postimg.cc/YSpXGbv0/Atlantic-Puffin.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#381000455)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 84,
+      "species": "European Roller",
+      "class": "Bird",
+      "rarity": "Rare",
+      "slot": 4,
+      "image_url": "https://i.postimg.cc/Wb1gkC8t/European-Roller.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#78254768)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 85,
+      "species": "Common Carp",
+      "class": "Fish, Mollusk & Crustacean",
+      "rarity": "Common",
+      "slot": 8,
+      "image_url": "https://i.postimg.cc/90V9fxvM/Common-Carp.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#126515455)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 86,
+      "species": "Saddled Seabream",
+      "class": "Fish, Mollusk & Crustacean",
+      "rarity": "Common",
+      "slot": 9,
+      "image_url": "https://i.postimg.cc/g2M1qQDN/Saddled-Seabream.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#330109457)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 87,
+      "species": "European Seabass",
+      "class": "Fish, Mollusk & Crustacean",
+      "rarity": "Rare",
+      "slot": 3,
+      "image_url": "https://i.postimg.cc/ZnRNGw2L/European-Seabass.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#321182659)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 88,
+      "species": "Brown Trout",
+      "class": "Fish, Mollusk & Crustacean",
+      "rarity": "Epic",
+      "slot": 2,
+      "image_url": "https://i.postimg.cc/nhv1YPJc/Brown-Trout.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#235538863)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 89,
+      "species": "Short-snouted Seahorse",
+      "class": "Fish, Mollusk & Crustacean",
+      "rarity": "Legendary",
+      "slot": 2,
+      "image_url": "https://i.postimg.cc/QMQyv8WX/Short-snouted-Seahorse.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#307620202)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 90,
+      "species": "European Spiny Lobster",
+      "class": "Fish, Mollusk & Crustacean",
+      "rarity": "Rare",
+      "slot": 4,
+      "image_url": "https://i.postimg.cc/XJDmk2C9/European-Spiny-Lobster.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#398566072)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 91,
+      "species": "Nassau Grouper",
+      "reproduction": "sex-changing-f2m",
+      "class": "Fish, Mollusk & Crustacean",
+      "rarity": "Mythic",
+      "slot": 1,
+      "image_url": "https://i.postimg.cc/s2BTR5H5/Nassau-Grouper.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#374732175)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 92,
+      "species": "Dusky Grouper",
+      "reproduction": "sex-changing-f2m",
+      "class": "Fish, Mollusk & Crustacean",
+      "rarity": "Mythic",
+      "slot": 2,
+      "image_url": "https://i.postimg.cc/RC3JQX6G/Dusky-Grouper.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#178184667)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 93,
+      "species": "Atlantic Tarpon",
+      "class": "Fish, Mollusk & Crustacean",
+      "rarity": "Epic",
+      "slot": 3,
+      "image_url": "https://i.postimg.cc/8P0yXytz/Atlantic-Tarpon.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#232402720)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 94,
+      "species": "Candy Cane Snail",
+      "reproduction": "unsexed",
+      "class": "Fish, Mollusk & Crustacean",
+      "rarity": "Legendary",
+      "slot": 3,
+      "image_url": "https://i.postimg.cc/brr6M7SJ/Candy-Cane-Snail.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#93352265)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 95,
+      "species": "Powder Blue Tang",
+      "class": "Fish, Mollusk & Crustacean",
+      "rarity": "Common",
+      "slot": 10,
+      "image_url": "https://i.postimg.cc/G2L8crQR/Powder-Blue-Tang.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#235681034)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 96,
+      "species": "Red Swamp Crayfish",
+      "class": "Fish, Mollusk & Crustacean",
+      "rarity": "Common",
+      "slot": 11,
+      "image_url": "https://i.postimg.cc/brTdW5b1/Red-Swamp-Crayfish.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#135654717)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 97,
+      "species": "White-lipped Deer",
+      "class": "Mammal",
+      "rarity": "Mythic",
+      "slot": 2,
+      "image_url": "https://i.postimg.cc/JnTjBtYL/White-lipped-Deer.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#339551476)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 98,
+      "species": "Purus Red Howler Monkey",
+      "class": "Mammal",
+      "rarity": "Legendary",
+      "slot": 2,
+      "image_url": "https://i.postimg.cc/sDPpRV7H/Purus-Red-Howler-Monkey.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#326609546)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 99,
+      "species": "Eastern Chimpanzee",
+      "class": "Mammal",
+      "rarity": "Legendary",
+      "slot": 3,
+      "image_url": "https://i.postimg.cc/jq71P7Yh/Eastern-Chimpanzee.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#144416131)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 100,
+      "species": "African Leopard",
+      "class": "Mammal",
+      "rarity": "Epic",
+      "slot": 2,
+      "image_url": "https://i.postimg.cc/nhLx0TRq/African-Leopard.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#412702521)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 101,
+      "species": "Eurasian Otter",
+      "class": "Mammal",
+      "rarity": "Epic",
+      "slot": 3,
+      "image_url": "https://i.postimg.cc/TwdB33z1/Eurasian-Otter.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#393839479)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 102,
+      "species": "Alpine Marmot",
+      "class": "Mammal",
+      "rarity": "Common",
+      "slot": 8,
+      "image_url": "https://i.postimg.cc/tTP9n7cw/Alpine-Marmot.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#283354369)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 103,
+      "species": "Rhesus Macaque",
+      "class": "Mammal",
+      "rarity": "Common",
+      "slot": 9,
+      "image_url": "https://i.postimg.cc/R0Ss20Kq/Rhesus-Macaque.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#387880707)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 104,
+      "species": "Common Marmoset",
+      "class": "Mammal",
+      "rarity": "Common",
+      "slot": 10,
+      "image_url": "https://i.postimg.cc/QCGpG6wy/Common-Marmoset.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#362135349)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 105,
+      "species": "Agile Wallaby",
+      "class": "Mammal",
+      "rarity": "Common",
+      "slot": 11,
+      "image_url": "https://i.postimg.cc/C1HK5md3/Agile-Wallaby.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#361887915)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 106,
+      "species": "Steller Sea Lion",
+      "class": "Mammal",
+      "rarity": "Rare",
+      "slot": 4,
+      "image_url": "https://i.postimg.cc/RFCTNnhy/Steller-Sea-Lion.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#283875081)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 107,
+      "species": "Rainbow Agama",
+      "class": "Reptile & Amphibian",
+      "rarity": "Common",
+      "slot": 8,
+      "image_url": "https://i.postimg.cc/QChZ04dM/Rainbow-Agama.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#38034843)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 108,
+      "species": "Common Chameleon",
+      "class": "Reptile & Amphibian",
+      "rarity": "Common",
+      "slot": 9,
+      "image_url": "https://i.postimg.cc/02r86NrJ/Common-Chameleon.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#253179676)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 109,
+      "species": "Giant Ameiva",
+      "class": "Reptile & Amphibian",
+      "rarity": "Common",
+      "slot": 10,
+      "image_url": "https://i.postimg.cc/g2S8VjKP/Giant-Ameiva.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#241923879)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 110,
+      "species": "Green Toad",
+      "class": "Reptile & Amphibian",
+      "rarity": "Common",
+      "slot": 11,
+      "image_url": "https://i.postimg.cc/9MfGZVyS/Green-Toad.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#336844347)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 111,
+      "species": "Red-eyed Tree Frog",
+      "class": "Reptile & Amphibian",
+      "rarity": "Rare",
+      "slot": 3,
+      "image_url": "https://i.postimg.cc/VkPJ91jd/Red-eyed-Tree-Frog.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#145509649)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 112,
+      "species": "Frilled Lizard",
+      "class": "Reptile & Amphibian",
+      "rarity": "Rare",
+      "slot": 4,
+      "image_url": "https://i.postimg.cc/y6Tc8D9T/Frilled-Lizard.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#168640589)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 113,
+      "species": "Panther Chameleon",
+      "class": "Reptile & Amphibian",
+      "rarity": "Epic",
+      "slot": 2,
+      "image_url": "https://i.postimg.cc/W1n8k5Qp/Panther-Chameleon.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist(#64815715)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 114,
+      "species": "African Bush Viper",
+      "class": "Reptile & Amphibian",
+      "rarity": "Epic",
+      "slot": 3,
+      "image_url": "https://i.postimg.cc/FsV8TH0x/African-Bush-Viper.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#111242489)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 115,
+      "species": "Eastern Tiger Salamander",
+      "class": "Reptile & Amphibian",
+      "rarity": "Legendary",
+      "slot": 2,
+      "image_url": "https://i.postimg.cc/s1F497gK/Eastern-Tiger-Salamander.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#194255883)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 116,
+      "species": "Green Anaconda",
+      "class": "Reptile & Amphibian",
+      "rarity": "Legendary",
+      "slot": 3,
+      "image_url": "https://i.postimg.cc/8c3fhSw9/Green-Anaconda.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#402610731)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 117,
+      "species": "Hawksbill Sea Turtle",
+      "class": "Reptile & Amphibian",
+      "rarity": "Mythic",
+      "slot": 1,
+      "image_url": "https://i.postimg.cc/Dfp3hZSL/Hawksbill-Sea-Turtle.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#9439926)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 118,
+      "species": "Parson's Chameleon",
+      "class": "Reptile & Amphibian",
+      "rarity": "Mythic",
+      "slot": 2,
+      "image_url": "https://i.postimg.cc/0N8R0J69/Parson-s-Chameleon.png",
+      "generation": "Retrocene",
+      "photo_credit": "CC0 iNaturalist (#112183876)",
+      "start_block": 112493991
+    },
+    {
+      "card_id": 119,
+      "species": "American Robin",
+      "class": "Bird",
+      "rarity": "Common",
+      "slot": 1,
+      "image_url": "https://i.postimg.cc/5tFd6wS4/American-Robin.png",
+      "generation": "Paleocene",
+      "photo_credit": "remlaps"
+    },
+    {
+      "card_id": 120,
+      "species": "Black Vulture",
+      "class": "Bird",
+      "rarity": "Common",
+      "slot": 7,
+      "image_url": "https://i.postimg.cc/TYWpVyRL/Black-Vulture.png",
+      "generation": "Paleocene",
+      "photo_credit": "remlaps"
+    },
+    {
+      "card_id": 121,
+      "species": "Blue Jay",
+      "class": "Bird",
+      "rarity": "Common",
+      "slot": 5,
+      "image_url": "https://i.postimg.cc/GpT3vVFW/Blue-Jay.png",
+      "generation": "Paleocene",
+      "photo_credit": "remlaps"
+    },
+    {
+      "card_id": 122,
+      "species": "European Goldfinch",
+      "class": "Bird",
+      "rarity": "Common",
+      "slot": 11,
+      "image_url": "https://i.postimg.cc/jq1W92KD/European-Goldfinch.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#329471410)"
+    },
+    {
+      "card_id": 123,
+      "species": "European Starling",
+      "class": "Bird",
+      "rarity": "Common",
+      "slot": 10,
+      "image_url": "https://i.postimg.cc/t4z580Tn/European-Starling.png",
+      "generation": "Paleocene",
+      "photo_credit": "remlaps"
+    },
+    {
+      "card_id": 124,
+      "species": "Gray Catbird",
+      "class": "Bird",
+      "rarity": "Common",
+      "slot": 3,
+      "image_url": "https://i.postimg.cc/zfy6hy3B/Gray-Catbird.png",
+      "generation": "Paleocene",
+      "photo_credit": "remlaps"
+    },
+    {
+      "card_id": 125,
+      "species": "House Sparrow",
+      "class": "Bird",
+      "rarity": "Common",
+      "slot": 8,
+      "image_url": "https://i.postimg.cc/15j7J1f2/House-Sparrow.png",
+      "generation": "Paleocene",
+      "photo_credit": "remlaps"
+    },
+    {
+      "card_id": 126,
+      "species": "Northern Cardinal",
+      "class": "Bird",
+      "rarity": "Common",
+      "slot": 4,
+      "image_url": "https://i.postimg.cc/bwjdL65f/Northern-Cardinal.png",
+      "generation": "Paleocene",
+      "photo_credit": "remlaps"
+    },
+    {
+      "card_id": 127,
+      "species": "Northern Mockingbird",
+      "class": "Bird",
+      "rarity": "Common",
+      "slot": 9,
+      "image_url": "https://i.postimg.cc/sxB72qsK/Northern-Mockingbird.png",
+      "generation": "Paleocene",
+      "photo_credit": "remlaps"
+    },
+    {
+      "card_id": 128,
+      "species": "Red-tailed Hawk",
+      "class": "Bird",
+      "rarity": "Common",
+      "slot": 2,
+      "image_url": "https://i.postimg.cc/qvQBvpL5/Red-Tailed-Hawk.png",
+      "generation": "Paleocene",
+      "photo_credit": "remlaps"
+    },
+    {
+      "card_id": 129,
+      "species": "Turkey Vulture",
+      "class": "Bird",
+      "rarity": "Common",
+      "slot": 0,
+      "image_url": "https://i.postimg.cc/pLqBN7wc/Turkey-Vulture.png",
+      "generation": "Paleocene",
+      "photo_credit": "remlaps"
+    },
+    {
+      "card_id": 130,
+      "species": "White-breasted Nuthatch",
+      "class": "Bird",
+      "rarity": "Common",
+      "slot": 6,
+      "image_url": "https://i.postimg.cc/9Xnxnkyj/White-breasted-Nuthatch.png",
+      "generation": "Paleocene",
+      "photo_credit": "remlaps"
+    },
+    {
+      "card_id": 131,
+      "species": "American Goldfinch",
+      "class": "Bird",
+      "rarity": "Rare",
+      "slot": 1,
+      "image_url": "https://i.postimg.cc/gkLYNBvV/American-Goldfinch.png",
+      "generation": "Paleocene",
+      "photo_credit": "remlaps"
+    },
+    {
+      "card_id": 132,
+      "species": "Common Grackle",
+      "class": "Bird",
+      "rarity": "Rare",
+      "slot": 0,
+      "image_url": "https://i.postimg.cc/50fT4982/Common-Grackle.png",
+      "generation": "Paleocene",
+      "photo_credit": "remlaps"
+    },
+    {
+      "card_id": 133,
+      "species": "European Roller",
+      "class": "Bird",
+      "rarity": "Rare",
+      "slot": 4,
+      "image_url": "https://i.postimg.cc/Wb1gkC8t/European-Roller.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#78254768)"
+    },
+    {
+      "card_id": 134,
+      "species": "European Turtle Dove",
+      "class": "Bird",
+      "rarity": "Rare",
+      "slot": 3,
+      "image_url": "https://i.postimg.cc/wMBs8R4r/European-Turtle-Dove.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#162716302)"
+    },
+    {
+      "card_id": 135,
+      "species": "Greylag Goose",
+      "class": "Bird",
+      "rarity": "Rare",
+      "slot": 2,
+      "image_url": "https://i.postimg.cc/vmz0Q3WY/Greylag-Goose.png",
+      "generation": "Paleocene",
+      "photo_credit": "pennsif"
+    },
+    {
+      "card_id": 136,
+      "species": "Atlantic Puffin",
+      "class": "Bird",
+      "rarity": "Epic",
+      "slot": 3,
+      "image_url": "https://i.postimg.cc/YSpXGbv0/Atlantic-Puffin.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#381000455)"
+    },
+    {
+      "card_id": 137,
+      "species": "Chilean Flamingo",
+      "class": "Bird",
+      "rarity": "Epic",
+      "slot": 2,
+      "image_url": "https://i.postimg.cc/bv7hf76F/Chilean-Flamingo.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#305515629)"
+    },
+    {
+      "card_id": 138,
+      "species": "Emperor Penguin",
+      "class": "Bird",
+      "rarity": "Epic",
+      "slot": 0,
+      "image_url": "https://i.postimg.cc/ZnXvCsL3/Emperor-Penguin.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#250381532)"
+    },
+    {
+      "card_id": 139,
+      "species": "Shoebill",
+      "class": "Bird",
+      "rarity": "Epic",
+      "slot": 1,
+      "image_url": "https://i.postimg.cc/rwMxW3kj/Shoebill.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#198111360)"
+    },
+    {
+      "card_id": 140,
+      "species": "Andean Condor",
+      "class": "Bird",
+      "rarity": "Legendary",
+      "slot": 2,
+      "image_url": "https://i.postimg.cc/mZcmHcgv/Andean-Condor.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#332169450)"
+    },
+    {
+      "card_id": 141,
+      "species": "Bald Eagle",
+      "class": "Bird",
+      "rarity": "Legendary",
+      "slot": 0,
+      "image_url": "https://i.postimg.cc/TYvmpyp0/Bald-Eagle.png",
+      "generation": "Paleocene",
+      "photo_credit": "remlaps"
+    },
+    {
+      "card_id": 142,
+      "species": "Bearded Vulture",
+      "class": "Bird",
+      "rarity": "Legendary",
+      "slot": 1,
+      "image_url": "https://i.postimg.cc/7ZzBhf8v/Bearded-Vulture.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#379971689)"
+    },
+    {
+      "card_id": 143,
+      "species": "Black-crowned Crane",
+      "class": "Bird",
+      "rarity": "Legendary",
+      "slot": 3,
+      "image_url": "https://i.postimg.cc/Gm9tL1QX/Black-Crowned-Crane.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#204246294)"
+    },
+    {
+      "card_id": 144,
+      "species": "California Condor",
+      "class": "Bird",
+      "rarity": "Mythic",
+      "slot": 0,
+      "image_url": "https://i.postimg.cc/15j31qxP/California-Condor.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#266653255)"
+    },
+    {
+      "card_id": 145,
+      "species": "Harpy Eagle",
+      "class": "Bird",
+      "rarity": "Mythic",
+      "slot": 1,
+      "image_url": "https://i.postimg.cc/bw4bvdXc/Harpy-Eagle.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#83817359)"
+    },
+    {
+      "card_id": 146,
+      "species": "Northern Bald Ibis",
+      "class": "Bird",
+      "rarity": "Mythic",
+      "slot": 2,
+      "image_url": "https://i.postimg.cc/x1sQGbf4/Northern-Bald-Ibis.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#67298343)"
+    },
+    {
+      "card_id": 147,
+      "species": "Balkan Italic Minnow",
+      "class": "Fish, Mollusk & Crustacean",
+      "rarity": "Common",
+      "slot": 5,
+      "image_url": "https://i.postimg.cc/HWZkNsxw/Balkan-Italic-Minnow.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#286798565)"
+    },
+    {
+      "card_id": 148,
+      "species": "Blue Land Crab",
+      "class": "Fish, Mollusk & Crustacean",
+      "rarity": "Common",
+      "slot": 4,
+      "image_url": "https://i.postimg.cc/28nWbnyF/Blue-Land-Crab.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#61855021)"
+    },
+    {
+      "card_id": 149,
+      "species": "Chevron Butterflyfish",
+      "class": "Fish, Mollusk & Crustacean",
+      "rarity": "Common",
+      "slot": 3,
+      "image_url": "https://i.postimg.cc/DZ6d8Snt/Chevron-Butterflyfish.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#269596249)"
+    },
+    {
+      "card_id": 150,
+      "species": "Common Carp",
+      "class": "Fish, Mollusk & Crustacean",
+      "rarity": "Common",
+      "slot": 8,
+      "image_url": "https://i.postimg.cc/90V9fxvM/Common-Carp.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#126515455)"
+    },
+    {
+      "card_id": 151,
+      "species": "European Lobster",
+      "class": "Fish, Mollusk & Crustacean",
+      "rarity": "Common",
+      "slot": 6,
+      "image_url": "https://i.postimg.cc/WbYStr4J/European-Lobster.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#314764047)"
+    },
+    {
+      "card_id": 152,
+      "species": "Great Barracuda",
+      "class": "Fish, Mollusk & Crustacean",
+      "rarity": "Common",
+      "slot": 0,
+      "image_url": "https://i.postimg.cc/d1r7Gt97/Great_Barracuda.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#249985346)"
+    },
+    {
+      "card_id": 153,
+      "species": "Hawaiian Convict Surgeonfish",
+      "class": "Fish, Mollusk & Crustacean",
+      "rarity": "Common",
+      "slot": 7,
+      "image_url": "https://i.postimg.cc/yY9f9hb3/Hawaiian-Convict-Surgeonfish.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#104052253)"
+    },
+    {
+      "card_id": 154,
+      "species": "Indian Longnose Parrotfish",
+      "reproduction": "sex-changing-f2m",
+      "class": "Fish, Mollusk & Crustacean",
+      "rarity": "Common",
+      "slot": 1,
+      "image_url": "https://i.postimg.cc/5yGN5mNC/Indian-Longnose-Parrotfish.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#397377955)"
+    },
+    {
+      "card_id": 155,
+      "species": "Mahsena Emperor",
+      "reproduction": "sex-changing-f2m",
+      "class": "Fish, Mollusk & Crustacean",
+      "rarity": "Common",
+      "slot": 2,
+      "image_url": "https://i.postimg.cc/8kyqK5dw/Mahsena-Emperor.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#397372781)"
+    },
+    {
+      "card_id": 156,
+      "species": "Powder Blue Tang",
+      "class": "Fish, Mollusk & Crustacean",
+      "rarity": "Common",
+      "slot": 10,
+      "image_url": "https://i.postimg.cc/G2L8crQR/Powder-Blue-Tang.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#235681034)"
+    },
+    {
+      "card_id": 157,
+      "species": "Red Swamp Crayfish",
+      "class": "Fish, Mollusk & Crustacean",
+      "rarity": "Common",
+      "slot": 11,
+      "image_url": "https://i.postimg.cc/brTdW5b1/Red-Swamp-Crayfish.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#135654717)"
+    },
+    {
+      "card_id": 158,
+      "species": "Saddled Seabream",
+      "class": "Fish, Mollusk & Crustacean",
+      "rarity": "Common",
+      "slot": 9,
+      "image_url": "https://i.postimg.cc/g2M1qQDN/Saddled-Seabream.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#330109457)"
+    },
+    {
+      "card_id": 159,
+      "species": "Atlantic Bluefin Tuna",
+      "class": "Fish, Mollusk & Crustacean",
+      "rarity": "Rare",
+      "slot": 2,
+      "image_url": "https://i.postimg.cc/fbfwJs4N/Atlantic-Bluefin-Tuna.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#35422206)"
+    },
+    {
+      "card_id": 160,
+      "species": "European Seabass",
+      "class": "Fish, Mollusk & Crustacean",
+      "rarity": "Rare",
+      "slot": 3,
+      "image_url": "https://i.postimg.cc/ZnRNGw2L/European-Seabass.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#321182659)"
+    },
+    {
+      "card_id": 161,
+      "species": "European Spiny Lobster",
+      "class": "Fish, Mollusk & Crustacean",
+      "rarity": "Rare",
+      "slot": 4,
+      "image_url": "https://i.postimg.cc/XJDmk2C9/European-Spiny-Lobster.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#398566072)"
+    },
+    {
+      "card_id": 162,
+      "species": "Longnose Filefish",
+      "class": "Fish, Mollusk & Crustacean",
+      "rarity": "Rare",
+      "slot": 1,
+      "image_url": "https://i.postimg.cc/44FxsXph/Longnose_Filefish.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#298091631)"
+    },
+    {
+      "card_id": 163,
+      "species": "Spiny Seahorse",
+      "class": "Fish, Mollusk & Crustacean",
+      "rarity": "Rare",
+      "slot": 0,
+      "image_url": "https://i.postimg.cc/BQgNXwQ9/Spiny-Seahorse.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#334469779)"
+    },
+    {
+      "card_id": 164,
+      "species": "Atlantic Tarpon",
+      "class": "Fish, Mollusk & Crustacean",
+      "rarity": "Epic",
+      "slot": 3,
+      "image_url": "https://i.postimg.cc/8P0yXytz/Atlantic-Tarpon.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#232402720)"
+    },
+    {
+      "card_id": 165,
+      "species": "Brown Trout",
+      "class": "Fish, Mollusk & Crustacean",
+      "rarity": "Epic",
+      "slot": 2,
+      "image_url": "https://i.postimg.cc/nhv1YPJc/Brown-Trout.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#235538863)"
+    },
+    {
+      "card_id": 166,
+      "species": "Mimic Octopus",
+      "class": "Fish, Mollusk & Crustacean",
+      "rarity": "Epic",
+      "slot": 0,
+      "image_url": "https://i.postimg.cc/J4gSz3Cs/Mimic-Octopus.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#343280010)"
+    },
+    {
+      "card_id": 167,
+      "species": "White-spotted Eagle Ray",
+      "class": "Fish, Mollusk & Crustacean",
+      "rarity": "Epic",
+      "slot": 1,
+      "image_url": "https://i.postimg.cc/kXxhq0sw/White-spotted-Eagle-Ray.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#335803913)"
+    },
+    {
+      "card_id": 168,
+      "species": "Atlantic Goliath Grouper",
+      "reproduction": "sex-changing-f2m",
+      "class": "Fish, Mollusk & Crustacean",
+      "rarity": "Legendary",
+      "slot": 0,
+      "image_url": "https://i.postimg.cc/zvJspy8n/Atlantic-Goliath-Grouper.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#87945603)"
+    },
+    {
+      "card_id": 169,
+      "species": "Candy Cane Snail",
+      "reproduction": "unsexed",
+      "class": "Fish, Mollusk & Crustacean",
+      "rarity": "Legendary",
+      "slot": 3,
+      "image_url": "https://i.postimg.cc/brr6M7SJ/Candy-Cane-Snail.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#93352265)"
+    },
+    {
+      "card_id": 170,
+      "species": "Great White Shark",
+      "class": "Fish, Mollusk & Crustacean",
+      "rarity": "Legendary",
+      "slot": 1,
+      "image_url": "https://i.postimg.cc/DZHhgqxy/Great-White-Shark.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 rawpixel (#12014772)"
+    },
+    {
+      "card_id": 171,
+      "species": "Short-snouted Seahorse",
+      "class": "Fish, Mollusk & Crustacean",
+      "rarity": "Legendary",
+      "slot": 2,
+      "image_url": "https://i.postimg.cc/QMQyv8WX/Short-snouted-Seahorse.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#307620202)"
+    },
+    {
+      "card_id": 172,
+      "species": "Dusky Grouper",
+      "reproduction": "sex-changing-f2m",
+      "class": "Fish, Mollusk & Crustacean",
+      "rarity": "Mythic",
+      "slot": 2,
+      "image_url": "https://i.postimg.cc/RC3JQX6G/Dusky-Grouper.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#178184667)"
+    },
+    {
+      "card_id": 173,
+      "species": "Nassau Grouper",
+      "reproduction": "sex-changing-f2m",
+      "class": "Fish, Mollusk & Crustacean",
+      "rarity": "Mythic",
+      "slot": 1,
+      "image_url": "https://i.postimg.cc/s2BTR5H5/Nassau-Grouper.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#374732175)"
+    },
+    {
+      "card_id": 174,
+      "species": "Scalloped Hammerhead Shark",
+      "class": "Fish, Mollusk & Crustacean",
+      "rarity": "Mythic",
+      "slot": 0,
+      "image_url": "https://i.postimg.cc/8PtK9qR4/Scalloped-Hammerhead.jpg",
+      "generation": "Paleocene",
+      "photo_credit": "NOAA"
+    },
+    {
+      "card_id": 175,
+      "species": "Agile Wallaby",
+      "class": "Mammal",
+      "rarity": "Common",
+      "slot": 11,
+      "image_url": "https://i.postimg.cc/C1HK5md3/Agile-Wallaby.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#361887915)"
+    },
+    {
+      "card_id": 176,
+      "species": "Alpine Marmot",
+      "class": "Mammal",
+      "rarity": "Common",
+      "slot": 8,
+      "image_url": "https://i.postimg.cc/tTP9n7cw/Alpine-Marmot.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#283354369)"
+    },
+    {
+      "card_id": 177,
+      "species": "American Red Squirrel",
+      "class": "Mammal",
+      "rarity": "Common",
+      "slot": 2,
+      "image_url": "https://i.postimg.cc/DZpCN6qk/American-Red-Squirrel.png",
+      "generation": "Paleocene",
+      "photo_credit": "remlaps"
+    },
+    {
+      "card_id": 178,
+      "species": "Common Dolphin",
+      "class": "Mammal",
+      "rarity": "Common",
+      "slot": 4,
+      "image_url": "https://i.postimg.cc/sg9PzN93/Common-Dolphin.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#389940689)"
+    },
+    {
+      "card_id": 179,
+      "species": "Common Marmoset",
+      "class": "Mammal",
+      "rarity": "Common",
+      "slot": 10,
+      "image_url": "https://i.postimg.cc/QCGpG6wy/Common-Marmoset.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#362135349)"
+    },
+    {
+      "card_id": 180,
+      "species": "Eastern Cottontail",
+      "class": "Mammal",
+      "rarity": "Common",
+      "slot": 3,
+      "image_url": "https://i.postimg.cc/NF1Yp8YD/Eastern-Cottontail.png",
+      "generation": "Paleocene",
+      "photo_credit": "remlaps"
+    },
+    {
+      "card_id": 181,
+      "species": "European Rabbit (Domestic)",
+      "class": "Mammal",
+      "rarity": "Common",
+      "slot": 0,
+      "image_url": "https://i.postimg.cc/Qdb1dtVn/European-Rabbits-(Domestic).png",
+      "generation": "Paleocene",
+      "photo_credit": "pennsif"
+    },
+    {
+      "card_id": 182,
+      "species": "Rhesus Macaque",
+      "class": "Mammal",
+      "rarity": "Common",
+      "slot": 9,
+      "image_url": "https://i.postimg.cc/R0Ss20Kq/Rhesus-Macaque.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#387880707)"
+    },
+    {
+      "card_id": 183,
+      "species": "South American Fur Seal",
+      "class": "Mammal",
+      "rarity": "Common",
+      "slot": 7,
+      "image_url": "https://i.postimg.cc/yYWHZtVV/South-American-Fur-Seal.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#61796675)"
+    },
+    {
+      "card_id": 184,
+      "species": "Virginia Opossum",
+      "class": "Mammal",
+      "rarity": "Common",
+      "slot": 6,
+      "image_url": "https://i.postimg.cc/3w0NFW7z/Virginia-Opossum.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#67819246)"
+    },
+    {
+      "card_id": 185,
+      "species": "Western White-bearded Wildebeest",
+      "class": "Mammal",
+      "rarity": "Common",
+      "slot": 5,
+      "image_url": "https://i.postimg.cc/mkJwpfJN/Western-White-bearded-Wildebeest.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#8679061)"
+    },
+    {
+      "card_id": 186,
+      "species": "White-tailed Deer",
+      "class": "Mammal",
+      "rarity": "Common",
+      "slot": 1,
+      "image_url": "https://i.postimg.cc/sgd8Ynj6/White-tailed-Deer.png",
+      "generation": "Paleocene",
+      "photo_credit": "remlaps"
+    },
+    {
+      "card_id": 187,
+      "species": "Grizzly Bear",
+      "class": "Mammal",
+      "rarity": "Rare",
+      "slot": 3,
+      "image_url": "https://i.postimg.cc/tR1qNsbs/Grizzly_Bear.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#377524389)"
+    },
+    {
+      "card_id": 188,
+      "species": "Humpback Whale",
+      "class": "Mammal",
+      "rarity": "Rare",
+      "slot": 0,
+      "image_url": "https://i.postimg.cc/PJxVvky4/Humpback-Whale.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#377069835)"
+    },
+    {
+      "card_id": 189,
+      "species": "Polar Bear",
+      "class": "Mammal",
+      "rarity": "Rare",
+      "slot": 1,
+      "image_url": "https://i.postimg.cc/1zZkSTWY/Polar-Bear.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#177564977)"
+    },
+    {
+      "card_id": 190,
+      "species": "Raccoon Dog",
+      "class": "Mammal",
+      "rarity": "Rare",
+      "slot": 2,
+      "image_url": "https://i.postimg.cc/XqRbCv8V/Raccoon-Dog.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#396024773)"
+    },
+    {
+      "card_id": 191,
+      "species": "Steller Sea Lion",
+      "class": "Mammal",
+      "rarity": "Rare",
+      "slot": 4,
+      "image_url": "https://i.postimg.cc/RFCTNnhy/Steller-Sea-Lion.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#283875081)"
+    },
+    {
+      "card_id": 192,
+      "species": "African Leopard",
+      "class": "Mammal",
+      "rarity": "Epic",
+      "slot": 2,
+      "image_url": "https://i.postimg.cc/nhLx0TRq/African-Leopard.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#412702521)"
+    },
+    {
+      "card_id": 193,
+      "species": "Eurasian Otter",
+      "class": "Mammal",
+      "rarity": "Epic",
+      "slot": 3,
+      "image_url": "https://i.postimg.cc/TwdB33z1/Eurasian-Otter.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#393839479)"
+    },
+    {
+      "card_id": 194,
+      "species": "Grey-headed Flying Fox",
+      "class": "Mammal",
+      "rarity": "Epic",
+      "slot": 1,
+      "image_url": "https://i.postimg.cc/QMw0sWxk/Grey-headed-Flying-Fox.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#376248208)"
+    },
+    {
+      "card_id": 195,
+      "species": "Orca",
+      "class": "Mammal",
+      "rarity": "Epic",
+      "slot": 0,
+      "image_url": "https://i.postimg.cc/9Qn7ykyK/Orca.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#163442613)"
+    },
+    {
+      "card_id": 196,
+      "species": "Amur Leopard",
+      "class": "Mammal",
+      "rarity": "Legendary",
+      "slot": 0,
+      "image_url": "https://i.postimg.cc/NjYXBbz4/Amur-Leopard.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#182303394)"
+    },
+    {
+      "card_id": 197,
+      "species": "Eastern Chimpanzee",
+      "class": "Mammal",
+      "rarity": "Legendary",
+      "slot": 3,
+      "image_url": "https://i.postimg.cc/jq71P7Yh/Eastern-Chimpanzee.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#144416131)"
+    },
+    {
+      "card_id": 198,
+      "species": "Purus Red Howler Monkey",
+      "class": "Mammal",
+      "rarity": "Legendary",
+      "slot": 2,
+      "image_url": "https://i.postimg.cc/sDPpRV7H/Purus-Red-Howler-Monkey.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#326609546)"
+    },
+    {
+      "card_id": 199,
+      "species": "Wisent (European Bison)",
+      "class": "Mammal",
+      "rarity": "Legendary",
+      "slot": 1,
+      "image_url": "https://i.postimg.cc/wMsWNvyt/Wisent-(European-Bison).png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#5229399)"
+    },
+    {
+      "card_id": 200,
+      "species": "Giant Panda",
+      "class": "Mammal",
+      "rarity": "Mythic",
+      "slot": 1,
+      "image_url": "https://i.postimg.cc/Kjs3Vwzn/Giant-Panda.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#199176824)"
+    },
+    {
+      "card_id": 201,
+      "species": "Mountain Gorilla",
+      "class": "Mammal",
+      "rarity": "Mythic",
+      "slot": 0,
+      "image_url": "https://i.postimg.cc/7ZtqcxG5/Mountain-Gorilla.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#194809806)"
+    },
+    {
+      "card_id": 202,
+      "species": "White-lipped Deer",
+      "class": "Mammal",
+      "rarity": "Mythic",
+      "slot": 2,
+      "image_url": "https://i.postimg.cc/JnTjBtYL/White-lipped-Deer.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#339551476)"
+    },
+    {
+      "card_id": 203,
+      "species": "Common Chameleon",
+      "class": "Reptile & Amphibian",
+      "rarity": "Common",
+      "slot": 9,
+      "image_url": "https://i.postimg.cc/02r86NrJ/Common-Chameleon.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#253179676)"
+    },
+    {
+      "card_id": 204,
+      "species": "European Toad",
+      "class": "Reptile & Amphibian",
+      "rarity": "Common",
+      "slot": 6,
+      "image_url": "https://i.postimg.cc/rpyXqPZJ/European-Toad.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#197958738)"
+    },
+    {
+      "card_id": 205,
+      "species": "Flathead Leaf-toed Gecko",
+      "class": "Reptile & Amphibian",
+      "rarity": "Common",
+      "slot": 2,
+      "image_url": "https://i.postimg.cc/qMzzdyVx/Flathead-Leaf-toed-Gecko.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#10614065)"
+    },
+    {
+      "card_id": 206,
+      "species": "Giant Ameiva",
+      "class": "Reptile & Amphibian",
+      "rarity": "Common",
+      "slot": 10,
+      "image_url": "https://i.postimg.cc/g2S8VjKP/Giant-Ameiva.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#241923879)"
+    },
+    {
+      "card_id": 207,
+      "species": "Green Iguana",
+      "class": "Reptile & Amphibian",
+      "rarity": "Common",
+      "slot": 5,
+      "image_url": "https://i.postimg.cc/qBbZcMw9/Green-Iguana.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#105728733)"
+    },
+    {
+      "card_id": 208,
+      "species": "Green Toad",
+      "class": "Reptile & Amphibian",
+      "rarity": "Common",
+      "slot": 11,
+      "image_url": "https://i.postimg.cc/9MfGZVyS/Green-Toad.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#336844347)"
+    },
+    {
+      "card_id": 209,
+      "species": "Indus Valley Bullfrog",
+      "class": "Reptile & Amphibian",
+      "rarity": "Common",
+      "slot": 1,
+      "image_url": "https://i.postimg.cc/k4F3TvJb/Indus-Valley-Bullfrog.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#379028516)"
+    },
+    {
+      "card_id": 210,
+      "species": "Leopard Tortoise",
+      "class": "Reptile & Amphibian",
+      "rarity": "Common",
+      "slot": 3,
+      "image_url": "https://i.postimg.cc/Dy9sjBJB/Leopard-Tortoise.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#9880084)"
+    },
+    {
+      "card_id": 211,
+      "species": "Manu Poison Frog",
+      "class": "Reptile & Amphibian",
+      "rarity": "Common",
+      "slot": 7,
+      "image_url": "https://i.postimg.cc/yYKfqSb5/Manu-Poison-Frog.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#120896894)"
+    },
+    {
+      "card_id": 212,
+      "species": "Rainbow Agama",
+      "class": "Reptile & Amphibian",
+      "rarity": "Common",
+      "slot": 8,
+      "image_url": "https://i.postimg.cc/QChZ04dM/Rainbow-Agama.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#38034843)"
+    },
+    {
+      "card_id": 213,
+      "species": "Spotted Salamander",
+      "class": "Reptile & Amphibian",
+      "rarity": "Common",
+      "slot": 0,
+      "image_url": "https://i.postimg.cc/Y2WWP0Zy/Spotted-Salamander.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#264146445)"
+    },
+    {
+      "card_id": 214,
+      "species": "Yellow-headed Poison Dart Frog",
+      "class": "Reptile & Amphibian",
+      "rarity": "Common",
+      "slot": 4,
+      "image_url": "https://i.postimg.cc/0NFF4gv6/Yellow-headed-Poison-Dart-Frog.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#335881330)"
+    },
+    {
+      "card_id": 215,
+      "species": "Eastern Box Turtle",
+      "class": "Reptile & Amphibian",
+      "rarity": "Rare",
+      "slot": 0,
+      "image_url": "https://i.postimg.cc/RCp9M0pP/Eastern-Box-Turtle.png",
+      "generation": "Paleocene",
+      "photo_credit": "remlaps"
+    },
+    {
+      "card_id": 216,
+      "species": "Frilled Lizard",
+      "class": "Reptile & Amphibian",
+      "rarity": "Rare",
+      "slot": 4,
+      "image_url": "https://i.postimg.cc/y6Tc8D9T/Frilled-Lizard.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#168640589)"
+    },
+    {
+      "card_id": 217,
+      "species": "Hong Kong Warty Newt",
+      "class": "Reptile & Amphibian",
+      "rarity": "Rare",
+      "slot": 1,
+      "image_url": "https://i.postimg.cc/5NWgnQtM/Hong-Kong-Warty-Newt.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#207898256)"
+    },
+    {
+      "card_id": 218,
+      "species": "Red-eyed Tree Frog",
+      "class": "Reptile & Amphibian",
+      "rarity": "Rare",
+      "slot": 3,
+      "image_url": "https://i.postimg.cc/VkPJ91jd/Red-eyed-Tree-Frog.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#145509649)"
+    },
+    {
+      "card_id": 219,
+      "species": "Timber Rattlesnake",
+      "class": "Reptile & Amphibian",
+      "rarity": "Rare",
+      "slot": 2,
+      "image_url": "https://i.postimg.cc/VNg2cBdJ/Timber-Rattlesnake.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#371066406)"
+    },
+    {
+      "card_id": 220,
+      "species": "African Bush Viper",
+      "class": "Reptile & Amphibian",
+      "rarity": "Epic",
+      "slot": 3,
+      "image_url": "https://i.postimg.cc/FsV8TH0x/African-Bush-Viper.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#111242489)"
+    },
+    {
+      "card_id": 221,
+      "species": "Komodo Dragon",
+      "class": "Reptile & Amphibian",
+      "rarity": "Epic",
+      "slot": 1,
+      "image_url": "https://i.postimg.cc/3RmbNz7D/Komodo-Dragon.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#244517846)"
+    },
+    {
+      "card_id": 222,
+      "species": "Panther Chameleon",
+      "class": "Reptile & Amphibian",
+      "rarity": "Epic",
+      "slot": 2,
+      "image_url": "https://i.postimg.cc/W1n8k5Qp/Panther-Chameleon.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist(#64815715)"
+    },
+    {
+      "card_id": 223,
+      "species": "Saltwater Crocodile",
+      "class": "Reptile & Amphibian",
+      "rarity": "Epic",
+      "slot": 0,
+      "image_url": "https://i.postimg.cc/DyMmfNz5/Saltwater-Crocodile.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#144650115)"
+    },
+    {
+      "card_id": 224,
+      "species": "Eastern Tiger Salamander",
+      "class": "Reptile & Amphibian",
+      "rarity": "Legendary",
+      "slot": 2,
+      "image_url": "https://i.postimg.cc/s1F497gK/Eastern-Tiger-Salamander.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#194255883)"
+    },
+    {
+      "card_id": 225,
+      "species": "Green Anaconda",
+      "class": "Reptile & Amphibian",
+      "rarity": "Legendary",
+      "slot": 3,
+      "image_url": "https://i.postimg.cc/8c3fhSw9/Green-Anaconda.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#402610731)"
+    },
+    {
+      "card_id": 226,
+      "species": "Mallorcan Midwife Toad",
+      "class": "Reptile & Amphibian",
+      "rarity": "Legendary",
+      "slot": 1,
+      "image_url": "https://i.postimg.cc/0NVZH4LS/Mallorcan-Midwife-Toad.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#9740822)"
+    },
+    {
+      "card_id": 227,
+      "species": "Meadow Viper",
+      "class": "Reptile & Amphibian",
+      "rarity": "Legendary",
+      "slot": 0,
+      "image_url": "https://i.postimg.cc/W16srpgy/Meadow-Viper.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 animalia.bio"
+    },
+    {
+      "card_id": 228,
+      "species": "Galapagos Land Iguana",
+      "class": "Reptile & Amphibian",
+      "rarity": "Mythic",
+      "slot": 0,
+      "image_url": "https://i.postimg.cc/5yKTMGhZ/Galapagos-Land-Iguana.gif",
+      "generation": "Paleocene",
+      "photo_credit": "Public Domain by Fran Hogan"
+    },
+    {
+      "card_id": 229,
+      "species": "Hawksbill Sea Turtle",
+      "class": "Reptile & Amphibian",
+      "rarity": "Mythic",
+      "slot": 1,
+      "image_url": "https://i.postimg.cc/Dfp3hZSL/Hawksbill-Sea-Turtle.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#9439926)"
+    },
+    {
+      "card_id": 230,
+      "species": "Parson's Chameleon",
+      "class": "Reptile & Amphibian",
+      "rarity": "Mythic",
+      "slot": 2,
+      "image_url": "https://i.postimg.cc/0N8R0J69/Parson-s-Chameleon.png",
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#112183876)"
+    },
+    {
+      "card_id": 231,
+      "species": "Generic Bird",
+      "class": "Bird",
+      "rarity": "Generic",
+      "image_url": "https://i.postimg.cc/T1Pp87nX/Red-tailed-Hawk-Northern-Mockingbird.png",
+      "is_generic": true,
+      "generation": "Paleocene",
+      "photo_credit": "remlaps"
+    },
+    {
+      "card_id": 232,
+      "species": "Generic Fish, Mollusk & Crustacean",
+      "class": "Fish, Mollusk & Crustacean",
+      "rarity": "Generic",
+      "image_url": "https://i.postimg.cc/Njz4HVzq/Generic-Fish-Mollusk-and-Crustacean.png",
+      "is_generic": true,
+      "generation": "Paleocene",
+      "photo_credit": "CC0 iNaturalist (#268310437)"
+    },
+    {
+      "card_id": 233,
+      "species": "Generic Mammal",
+      "class": "Mammal",
+      "rarity": "Generic",
+      "image_url": "https://i.postimg.cc/cLfdPyG4/Generic-Mammal.png",
+      "is_generic": true,
+      "generation": "Paleocene",
+      "photo_credit": "Gemini"
+    },
+    {
+      "card_id": 234,
+      "species": "Generic Reptile & Amphibian",
+      "class": "Reptile & Amphibian",
+      "rarity": "Generic",
+      "image_url": "https://i.postimg.cc/c172qxr9/Generic-Reptile-and-Amphibian.png",
+      "is_generic": true,
+      "generation": "Paleocene",
+      "photo_credit": "Gemini"
     }
   ]
 }

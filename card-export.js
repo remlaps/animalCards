@@ -175,6 +175,19 @@
     var EXPORT_BORDER_PX = 3;
     var EXPORT_GLOW = '0 0 16px ';
     var EXPORT_PAD_PX = 28;   // padding around the card so the glow isn't clipped
+    // Canonical export geometry. Fixing the width means text always wraps at the
+    // same point (the live card's width depends on the viewport / grid), and the
+    // 4:3 photo box (matching the on-screen card) makes every photo the same size
+    // and scale. The width is chosen so the WHOLE card's proportions match the
+    // on-screen cards (4:3 photo, ~1.6:1 portrait card) instead of coming out
+    // narrow and tall. A FIXED card height, together with the reserved line
+    // heights in style.css, makes every exported PNG exactly the same size (no
+    // card grows or clips); the height fits the tallest card (header + photo +
+    // generic note + attribution + meta).
+    var EXPORT_CARD_WIDTH = 480;
+    var EXPORT_IMAGE_ASPECT = 4 / 3;  // standard photo box shape (matches style.css)
+    var EXPORT_IMAGE_HEIGHT = Math.round((EXPORT_CARD_WIDTH - 2 * EXPORT_BORDER_PX) / EXPORT_IMAGE_ASPECT);
+    var EXPORT_CARD_HEIGHT = 800;    // fixed card height (px) — identical for every export
 
     // Snapshot `node` to a PNG data URL. Captures an offscreen clone so the live
     // card is never mutated or reflowed. The clone gets an explicit border + glow
@@ -188,8 +201,18 @@
         var rs = RARITY_STYLE[rarity] || { color: 'rgba(255, 255, 255, 0.12)', glow: '' };
 
         var clone = node.cloneNode(true);
+        clone.classList.add('export-clone');
         clone.style.boxSizing = 'border-box';
-        clone.style.width = node.offsetWidth + 'px';
+        // Canonical fixed size. The width is fixed (the live card's width depends
+        // on the viewport / grid) and the height is a hard height (not a minimum)
+        // so every exported PNG is exactly the same dimensions; the reserved line
+        // heights in style.css guarantee the content fits without clipping.
+        clone.style.width = EXPORT_CARD_WIDTH + 'px';
+        clone.style.height = EXPORT_CARD_HEIGHT + 'px';
+        // Standard 4:3 photo box at the canonical width (matches style.css), so
+        // every photo is cropped to the same size and scale.
+        var imageBox = clone.querySelector('.card-image-container');
+        if (imageBox) imageBox.style.height = EXPORT_IMAGE_HEIGHT + 'px';
         clone.style.background = 'linear-gradient(160deg, #1e293b 0%, #0f172a 100%)';
         clone.style.backdropFilter = 'none';
         clone.style.webkitBackdropFilter = 'none';
@@ -324,6 +347,8 @@
         var metaLeft = count > 1
             ? '<span style="font-size:0.75rem;">Quantity: <strong style="color:var(--text-primary);">' + count + '</strong></span>'
             : '<span style="font-size:0.75rem;">Serial: <strong style="color:var(--text-primary);">' + escapeHtml(serials[0] || '') + '</strong></span>';
+        var sexLabel = (typeof cardSexLabel === 'function') ? cardSexLabel(card, serials, (typeof getSexLabels === 'function' ? getSexLabels() : null)) : '';
+        var sexSpan = sexLabel ? '<span style="font-size:0.75rem; font-weight:600;">' + escapeHtml(sexLabel) + '</span>' : '';
 
         el.innerHTML =
             '<div class="card-image-container">' +
@@ -342,6 +367,7 @@
                 '<p class="card-attribution">' + attribution + '</p>' +
                 '<div class="card-meta">' +
                     metaLeft +
+                    sexSpan +
                     '<span class="verify-badge">Verified</span>' +
                 '</div>' +
             '</div>';
@@ -382,14 +408,17 @@
             ? '<img data-src="' + escapeHtml(card.image_url) + '" alt="' + species +
               '" class="card-image" decoding="async" referrerpolicy="no-referrer">'
             : '';
-        var classLine = escapeHtml(card.class || '') +
-            (card.rarity ? ' • ' + escapeHtml(card.rarity) : '');
         var attribution = card.is_generic
             ? 'Generic placeholder'
             : 'Generation: ' + escapeHtml(card.generation || '—') +
               ' • Photo by ' + escapeHtml(card.photo_credit || '—');
 
         el.innerHTML =
+            '<div class="card-header">' +
+                '<h3 class="card-species">' + species + '</h3>' +
+                '<div class="card-class">' + escapeHtml(card.class || '') + '</div>' +
+                (card.rarity ? '<div class="card-rarity">' + escapeHtml(card.rarity) + '</div>' : '') +
+            '</div>' +
             '<div class="card-image-container">' +
                 '<span class="card-image-fallback" aria-hidden="true">' + initial + '</span>' +
                 '<div class="card-image-status">' +
@@ -400,8 +429,6 @@
                 imgTag +
             '</div>' +
             '<div class="card-content">' +
-                '<div class="card-class">' + classLine + '</div>' +
-                '<h3 class="card-species">' + species + '</h3>' +
                 '<p class="card-attribution">' + attribution + '</p>' +
                 '<div class="card-meta">' +
                     '<span style="font-size:0.75rem;color:var(--text-secondary);">Card #' +

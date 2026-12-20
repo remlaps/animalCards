@@ -20,7 +20,8 @@ on:
   push:
     branches:
       - master
-      - new-cards-for-2026Q4-111812273
+      - new-cards-for-2026Q4
+      - staging
       # - 'new-cards-*'      # uncomment to preview every new-cards branch
   workflow_dispatch:
 
@@ -33,6 +34,8 @@ concurrency:
 
 jobs:
   deploy:
+    # Ignore branch-deletion pushes (no commit to check out).
+    if: ${{ !github.event.deleted }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -48,6 +51,7 @@ jobs:
             --exclude '.gitignore' \
             --exclude '.clinerules' \
             --exclude 'README.md' \
+            --exclude 'docs' \
             --exclude 'validate-cards.js' \
             --exclude 'resolve-card.js' \
             --exclude 'test-cards.js' \
