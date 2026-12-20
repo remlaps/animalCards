@@ -84,6 +84,22 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // Default to the user's input if coming from another page with a query param? Optional.
 
+    // Surface Steem RPC retry state in the loader so a busy/slow node doesn't
+    // look like a frozen page (callSteem retries transient errors with backoff).
+    api.onRetry = (info) => {
+        if (!info || !loadingProgress) return;
+        if (info.phase === 'retrying') {
+            const why = info.reason === 'busy' ? 'Steem node busy'
+                      : info.reason === 'timeout' ? 'Steem node not responding'
+                      : 'Steem node error';
+            loadingProgress.textContent = `${why} — retrying (attempt ${info.retry}/${info.retries})…`;
+        } else if (info.phase === 'recovered') {
+            loadingProgress.textContent = 'Steem node recovered — continuing…';
+        } else if (info.phase === 'failed') {
+            loadingProgress.textContent = 'Steem node unavailable.';
+        }
+    };
+
     renderDifficultyDashboard();
 
     searchForm.addEventListener('submit', async (e) => {

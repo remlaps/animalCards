@@ -5,6 +5,11 @@ class BlockchainAPI {
         this.cardsConfig = [];
         this.classWeights = [];
         this.classOrder = [];
+        // Optional hook a page can set to surface RPC retry state:
+        //   api.onRetry = (info) => { ... }
+        // info = { phase, method, retry, retries, reason, error, delayMs } where
+        // phase is 'retrying' | 'recovered' | 'failed'.
+        this.onRetry = null;
         this.loadConfig();
     }
 
@@ -50,7 +55,15 @@ class BlockchainAPI {
         // Aborting makes the call reject; the loop retries and, if the node never
         // recovers, surfaces a clean error instead of an infinite spinner.
         const RPC_TIMEOUT_MS = 20000;
+        // Optional retry-state hook set by a page (api.onRetry), invoked with
+        // { phase: 'retrying'|'recovered'|'failed', method, retry, retries, reason, error, delayMs }.
+        const notify = (info) => {
+            if (typeof this.onRetry === 'function') {
+                try { this.onRetry(info); } catch (e) { /* a UI hook must never break RPC */ }
+            }
+        };
         let lastErr;
+        let retried = false;
         for (let attempt = 0; attempt <= retries; attempt++) {
             const controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
             const timer = controller ? setTimeout(() => controller.abort(), RPC_TIMEOUT_MS) : null;
@@ -73,6 +86,7 @@ class BlockchainAPI {
                     throw new Error(`Invalid JSON response for ${method}`);
                 }
                 if (data.error) throw new Error(data.error.message);
+                if (retried) notify({ phase: 'recovered', method });
                 return data.result;
             } catch (e) {
                 const aborted = !!(controller && controller.signal.aborted);
@@ -88,11 +102,22 @@ class BlockchainAPI {
                     locked ? LOCK_MAX_MS : RETRY_MAX_MS
                 );
                 const delay = Math.round(base * (0.75 + Math.random() * 0.5));
+                retried = true;
+                notify({
+                    phase: 'retrying',
+                    method,
+                    retry: attempt + 1,
+                    retries: retries,
+                    reason: aborted ? 'timeout' : (locked ? 'busy' : 'error'),
+                    error: lastErr && lastErr.message,
+                    delayMs: delay
+                });
                 await new Promise(r => setTimeout(r, delay));
             } finally {
                 if (timer) clearTimeout(timer);
             }
         }
+        notify({ phase: 'failed', method, error: lastErr && lastErr.message });
         throw lastErr;
     }
 
