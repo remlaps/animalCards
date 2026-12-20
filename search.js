@@ -370,10 +370,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             // Normalize each won card into a renderable item.
             const normalizeCard = (m) => {
                 if (m.status === 'none') {
-                    return { isPlaceholder: true, species: `${m.className} — placeholder`, cls: m.className, rarity: m.rarity || '', image_url: null, is_generic: false, generation: '', photo_credit: '', account: m.account, serial: m.serial, timestamp: m.timestamp, trx_id: m.trx_id, generic_reason: m.generic_reason || null };
+                    return { isPlaceholder: true, species: `${m.className} — placeholder`, cls: m.className, rarity: m.rarity || '', image_url: null, is_generic: false, generation: '', photo_credit: '', account: m.account, serial: m.serial, timestamp: m.timestamp, trx_id: m.trx_id, generic_reason: m.generic_reason || null, card_id: null };
                 }
                 const rarity = m.status === 'generic' ? (m.rarity || m.card.rarity) : m.card.rarity;
-                return { isPlaceholder: false, species: m.card.species, cls: m.card.class, rarity, image_url: m.card.image_url, is_generic: m.card.is_generic, reproduction: m.card.reproduction, generation: m.card.generation, photo_credit: m.card.photo_credit, account: m.account, serial: m.serial, timestamp: m.timestamp, trx_id: m.trx_id, generic_reason: m.generic_reason || null };
+                return { isPlaceholder: false, species: m.card.species, cls: m.card.class, rarity, image_url: m.card.image_url, is_generic: m.card.is_generic, reproduction: m.card.reproduction, generation: m.card.generation, photo_credit: m.card.photo_credit, account: m.account, serial: m.serial, timestamp: m.timestamp, trx_id: m.trx_id, generic_reason: m.generic_reason || null, card_id: m.card.card_id };
             };
             const displayCards = wonCards.map(normalizeCard);
 
@@ -485,12 +485,14 @@ const verifyBadge = (c) => `<span class="verify-badge" title="Hash: ${c.trx_id}"
                 const sexSpan = sexLabel ? `<span style="font-size:0.75rem; font-weight:600;">${sexLabel}</span>` : '';
                 if (c.isPlaceholder) {
                     cardEl.innerHTML = `
+                            <div class="card-header">
+                                <h3 class="card-species pending-card-species">Card Not Released Yet</h3>
+                                <div class="card-class">${c.cls} • ${c.rarity || ''} • Awaiting Release</div>
+                            </div>
                             <div class="card-image-container pending-card-image">
                                 <span class="pending-icon">✦</span>
                             </div>
                             <div class="card-content">
-                                <div class="card-class">${c.cls} • ${c.rarity || ''} • Awaiting Release</div>
-                                <h3 class="card-species pending-card-species">Card Not Released Yet</h3>
                                 <p class="card-attribution">Winner: @${c.account}</p>
                                 <div class="card-meta">
                                     ${countSpan}
@@ -501,10 +503,13 @@ const verifyBadge = (c) => `<span class="verify-badge" title="Hash: ${c.trx_id}"
                             </div>`;
                 } else {
                     cardEl.innerHTML = `
+                            <div class="card-header">
+                                ${c.card_id != null ? `<div class="card-number">Card #${c.card_id}</div>` : ''}
+                                <h3 class="card-species">${c.species}</h3>
+                                <div class="card-class">${c.cls} • ${c.rarity}</div>
+                            </div>
                             ${cardImageTag(c, { badge: showCount ? `<span class="card-count-badge">×${count}</span>` : '' })}
                             <div class="card-content">
-                                <div class="card-class">${c.cls} • ${c.rarity}</div>
-                                <h3 class="card-species">${c.species}</h3>
                                 ${c.is_generic ? `<p style="color: var(--text-secondary); font-size: 0.8rem; font-style: italic; margin-top: 0.25rem;">${c.generic_reason === 'below_minimum' ? 'The burn was below the minimum required for any species card this block, so no species card was issued.' : 'A specific species will be released in the future.'}</p>` : ''}
                                 <p class="card-attribution" title="${beneficiaryTip(api, c.rarity)}">Winner: @${c.account} • Generation: ${c.generation} • Photo by ${c.photo_credit}</p>
                                 <div class="card-meta">
