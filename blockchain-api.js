@@ -44,13 +44,22 @@ class BlockchainAPI {
         // gentler backoff instead of aborting a multi-minute scan.
         const LOCK_BASE_MS = 1500;
         const LOCK_MAX_MS = 30000;
+        // Abort a request the node accepts but never answers. Without this the
+        // fetch promise never settles on a stalled node, so the retry/backoff
+        // never fires and the page hangs forever ("Fetching burn history...").
+        // Aborting makes the call reject; the loop retries and, if the node never
+        // recovers, surfaces a clean error instead of an infinite spinner.
+        const RPC_TIMEOUT_MS = 20000;
         let lastErr;
         for (let attempt = 0; attempt <= retries; attempt++) {
+            const controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+            const timer = controller ? setTimeout(() => controller.abort(), RPC_TIMEOUT_MS) : null;
             try {
                 const response = await fetch(STEEM_API_URL, {
                     method: 'POST',
                     body: JSON.stringify(payload),
-                    headers: { 'Content-Type': 'application/json' }
+                    headers: { 'Content-Type': 'application/json' },
+                    signal: controller ? controller.signal : undefined
                 });
                 if (!response.ok) {
                     // 429/5xx are transient; let the retry loop handle them.
@@ -66,7 +75,10 @@ class BlockchainAPI {
                 if (data.error) throw new Error(data.error.message);
                 return data.result;
             } catch (e) {
-                lastErr = e;
+                const aborted = !!(controller && controller.signal.aborted);
+                lastErr = aborted
+                    ? new Error(`The Steem node did not respond to ${method} within ${RPC_TIMEOUT_MS / 1000}s`)
+                    : e;
                 if (attempt === retries) break;
                 const locked = /database lock/i.test(String((e && e.message) || e));
                 // Exponential backoff with +/-25% jitter so concurrent retries
@@ -77,6 +89,8 @@ class BlockchainAPI {
                 );
                 const delay = Math.round(base * (0.75 + Math.random() * 0.5));
                 await new Promise(r => setTimeout(r, delay));
+            } finally {
+                if (timer) clearTimeout(timer);
             }
         }
         throw lastErr;
