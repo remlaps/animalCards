@@ -630,6 +630,37 @@ a.logo span {
     margin-top: 0.25rem;
 }
 
+/* Card header — assigned card number, species title, and class subtitle shown
+   above the photo (leaderboard + portfolio search earned-card tiles). */
+.card-header {
+    padding: 1.25rem 1.5rem 0.75rem;
+}
+
+.card-number {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    margin-bottom: 0.5rem;
+}
+
+/* Reserve two lines for the title so every card stays the same height and the
+   photos line up; the subtitle is a single reserved line. */
+.card-header .card-species {
+    line-height: 1.2;
+    min-height: 2.4em;
+    margin-bottom: 0.25rem;
+}
+
+/* Subtitle sits directly under the title; the header padding provides the gap
+   before the photo. Overrides the base .card-class margin used elsewhere. */
+.card-header .card-class {
+    margin-bottom: 0;
+    line-height: 1.2;
+    min-height: 1.2em;
+}
+
 /* Mystery Card Styling */
 .mystery-card .card-image {
     filter: blur(8px) grayscale(100%);
@@ -1295,9 +1326,13 @@ a.logo span {
 
 /* PNG export normalization. card-export.js adds `.export-clone` to the card it
    snapshots, so these rules only affect the exported image, never the live site.
-   A canonical width plus a minimum height keeps every exported card the same
-   size; making the content a flex column pins the meta row to the bottom so a
-   field that wraps onto a second line can't shift the layout. */
+   A canonical width plus a FIXED height keeps every exported card exactly the
+   same size; the reserved line heights and the flex layout make the total
+   deterministic so no field can wrap and change the height or get clipped. */
+.export-clone .card-header {
+    flex-shrink: 0;
+}
+
 .export-clone .card-content {
     display: flex;
     flex-direction: column;
