@@ -46,7 +46,11 @@ the full API and theming guide.
 ## How Cards Are Distributed (the short version)
 
 For every winning block+asset a `serial` (e.g. `1234.0` for STEEM, `1234.1` for SBD)
-is hashed with the block hash to produce a deterministic integer. The algorithm then:
+is hashed with the block hash to produce a deterministic integer. (When several burns
+share a block+asset, the unique top burner keeps this `block.asset` serial; each
+non-winner's **display** serial appends its transaction index, e.g. `1234.0.3`, so
+loser serials are unique and visibly marked. The draw still uses `block.asset`.) The
+algorithm then:
 
 1. **Picks a class** from `class_weights` (must sum to 100).
 2. **Picks a rarity slot from a fixed pool** shared by every class. The slot counts
@@ -334,7 +338,8 @@ narrow an existing window.
 #### Male/Female designation (`reproduction`)
 
 Each earned card is labeled **Male** or **Female** from its serial: the block number's
-parity decides (odd block → Male, even → Female), ignoring the `.0`/`.1` asset suffix.
+parity decides (odd block → Male, even → Female), ignoring the `.0`/`.1` asset suffix
+(and any non-winner transaction-index suffix on the display serial).
 The optional `reproduction` field on a species card controls this:
 
 | Value | Meaning |
