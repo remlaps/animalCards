@@ -28,7 +28,6 @@
       { "block": 109385537,
         "base_min_burns_steem": { "Common": 0.001, "Rare": 0.019, "Epic": 0.038, "Legendary": 0.076, "Mythic": 0.152 },
         "base_min_burns_sbd": { "Common": 0.001, "Rare": 0.002, "Epic": 0.004, "Legendary": 0.008, "Mythic": 0.016 }
-
       },
       { "block": 110611473,
         "base_min_burns_steem": { "Common": 0.001, "Rare": 0.020, "Epic": 0.030, "Legendary": 0.040, "Mythic": 0.050 },
@@ -45,7 +44,7 @@
   },
   "generations": [
     { "number": 0, "name": "Retrocene",   "start_block": 0,         "end_block": 112104513 },
-    { "number": 1, "name": "Paleocene",   "start_block": 112104514, "end_block": null },
+    { "number": 1, "name": "Paleocene",   "start_block": null, "end_block": null },
     { "number": 2, "name": "Eocene",      "start_block": null, "end_block": null },
     { "number": 3, "name": "Oligocene",   "start_block": null, "end_block": null },
     { "number": 4, "name": "Miocene",     "start_block": null, "end_block": null },
