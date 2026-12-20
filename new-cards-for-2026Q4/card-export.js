@@ -187,7 +187,7 @@
     var EXPORT_CARD_WIDTH = 480;
     var EXPORT_IMAGE_ASPECT = 4 / 3;  // standard photo box shape (matches style.css)
     var EXPORT_IMAGE_HEIGHT = Math.round((EXPORT_CARD_WIDTH - 2 * EXPORT_BORDER_PX) / EXPORT_IMAGE_ASPECT);
-    var EXPORT_CARD_HEIGHT = 780;    // fixed card height (px) — identical for every export
+    var EXPORT_CARD_HEIGHT = 800;    // fixed card height (px) — identical for every export
 
     // Snapshot `node` to a PNG data URL. Captures an offscreen clone so the live
     // card is never mutated or reflowed. The clone gets an explicit border + glow
@@ -408,8 +408,6 @@
             ? '<img data-src="' + escapeHtml(card.image_url) + '" alt="' + species +
               '" class="card-image" decoding="async" referrerpolicy="no-referrer">'
             : '';
-        var classLine = escapeHtml(card.class || '') +
-            (card.rarity ? ' • ' + escapeHtml(card.rarity) : '');
         var attribution = card.is_generic
             ? 'Generic placeholder'
             : 'Generation: ' + escapeHtml(card.generation || '—') +
@@ -418,7 +416,8 @@
         el.innerHTML =
             '<div class="card-header">' +
                 '<h3 class="card-species">' + species + '</h3>' +
-                '<div class="card-class">' + classLine + '</div>' +
+                '<div class="card-class">' + escapeHtml(card.class || '') + '</div>' +
+                (card.rarity ? '<div class="card-rarity">' + escapeHtml(card.rarity) + '</div>' : '') +
             '</div>' +
             '<div class="card-image-container">' +
                 '<span class="card-image-fallback" aria-hidden="true">' + initial + '</span>' +
