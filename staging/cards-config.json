@@ -46,12 +46,12 @@
   "generations": [
     { "number": 0, "name": "Retrocene",   "start_block": 0,         "end_block": 999999998 },
     { "number": 1, "name": "Paleocene",   "start_block": 999999999, "end_block": null },
-    { "number": 2, "name": "Eocene",      "start_block": null, "end_block": null },
-    { "number": 3, "name": "Oligocene",   "start_block": null, "end_block": null },
-    { "number": 4, "name": "Miocene",     "start_block": null, "end_block": null },
-    { "number": 5, "name": "Pliocene",    "start_block": null, "end_block": null },
-    { "number": 6, "name": "Pleistocene", "start_block": null, "end_block": null },
-    { "number": 7, "name": "Holocene",    "start_block": null, "end_block": null }
+    { "number": 2, "name": "Eocene",      "start_block": 1000000000, "end_block": null },
+    { "number": 3, "name": "Oligocene",   "start_block": 1000000001, "end_block": null },
+    { "number": 4, "name": "Miocene",     "start_block": 1000000002, "end_block": null },
+    { "number": 5, "name": "Pliocene",    "start_block": 1000000003, "end_block": null },
+    { "number": 6, "name": "Pleistocene", "start_block": 1000000004, "end_block": null },
+    { "number": 7, "name": "Holocene",    "start_block": 1000000005, "end_block": null }
   ],
   "cards": [
     {
