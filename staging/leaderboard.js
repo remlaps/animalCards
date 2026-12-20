@@ -449,7 +449,8 @@ const weightedTotalByAccount = {};
                                 <div class="card-header">
                                     <div class="card-number">Card #${u.card.card_id}</div>
                                     <h3 class="card-species">${u.card.species}</h3>
-                                    <div class="card-class">${u.card.class} • ${u.rarity || u.card.rarity}</div>
+                                    <div class="card-class">${u.card.class}</div>
+                                    <div class="card-rarity">${u.rarity || u.card.rarity}</div>
                                 </div>
                                 ${cardImageTag(u.card, { badge: countBadge })}
                                 <div class="card-content">
@@ -550,6 +551,23 @@ loading.style.display = 'none';
         e.preventDefault();
         toggle.click();
     });
+    // Surface Steem RPC retry state so a busy/slow node doesn't look frozen.
+    // callSteem retries transient errors with backoff and calls this hook.
+    const DEFAULT_STATUS = 'Scanning blockchain for recent burns...';
+    api.onRetry = (info) => {
+        if (!info || !loadingStatus) return;
+        if (info.phase === 'retrying') {
+            const why = info.reason === 'busy' ? 'Steem node busy'
+                      : info.reason === 'timeout' ? 'Steem node not responding'
+                      : 'Steem node error';
+            loadingStatus.textContent = `${why} — retrying (attempt ${info.retry}/${info.retries})…`;
+        } else if (info.phase === 'recovered') {
+            loadingStatus.textContent = DEFAULT_STATUS;
+        } else if (info.phase === 'failed') {
+            loadingStatus.textContent = 'Steem node unavailable.';
+        }
+    };
+
     timeFilter.addEventListener('change', loadLeaderboard);
     renderDifficultyDashboard();
     loadLeaderboard();

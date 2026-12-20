@@ -84,6 +84,22 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // Default to the user's input if coming from another page with a query param? Optional.
 
+    // Surface Steem RPC retry state in the loader so a busy/slow node doesn't
+    // look like a frozen page (callSteem retries transient errors with backoff).
+    api.onRetry = (info) => {
+        if (!info || !loadingProgress) return;
+        if (info.phase === 'retrying') {
+            const why = info.reason === 'busy' ? 'Steem node busy'
+                      : info.reason === 'timeout' ? 'Steem node not responding'
+                      : 'Steem node error';
+            loadingProgress.textContent = `${why} — retrying (attempt ${info.retry}/${info.retries})…`;
+        } else if (info.phase === 'recovered') {
+            loadingProgress.textContent = 'Steem node recovered — continuing…';
+        } else if (info.phase === 'failed') {
+            loadingProgress.textContent = 'Steem node unavailable.';
+        }
+    };
+
     renderDifficultyDashboard();
 
     searchForm.addEventListener('submit', async (e) => {
@@ -487,7 +503,8 @@ const verifyBadge = (c) => `<span class="verify-badge" title="Hash: ${c.trx_id}"
                     cardEl.innerHTML = `
                             <div class="card-header">
                                 <h3 class="card-species pending-card-species">Card Not Released Yet</h3>
-                                <div class="card-class">${c.cls} • ${c.rarity || ''} • Awaiting Release</div>
+                                <div class="card-class">${c.cls}</div>
+                                ${c.rarity ? `<div class="card-rarity">${c.rarity}</div>` : ''}
                             </div>
                             <div class="card-image-container pending-card-image">
                                 <span class="pending-icon">✦</span>
@@ -506,7 +523,8 @@ const verifyBadge = (c) => `<span class="verify-badge" title="Hash: ${c.trx_id}"
                             <div class="card-header">
                                 ${c.card_id != null ? `<div class="card-number">Card #${c.card_id}</div>` : ''}
                                 <h3 class="card-species">${c.species}</h3>
-                                <div class="card-class">${c.cls} • ${c.rarity}</div>
+                                <div class="card-class">${c.cls}</div>
+                                <div class="card-rarity">${c.rarity}</div>
                             </div>
                             ${cardImageTag(c, { badge: showCount ? `<span class="card-count-badge">×${count}</span>` : '' })}
                             <div class="card-content">
