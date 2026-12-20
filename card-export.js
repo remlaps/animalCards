@@ -416,6 +416,10 @@
               ' • Photo by ' + escapeHtml(card.photo_credit || '—');
 
         el.innerHTML =
+            '<div class="card-header">' +
+                '<h3 class="card-species">' + species + '</h3>' +
+                '<div class="card-class">' + classLine + '</div>' +
+            '</div>' +
             '<div class="card-image-container">' +
                 '<span class="card-image-fallback" aria-hidden="true">' + initial + '</span>' +
                 '<div class="card-image-status">' +
@@ -426,8 +430,6 @@
                 imgTag +
             '</div>' +
             '<div class="card-content">' +
-                '<div class="card-class">' + classLine + '</div>' +
-                '<h3 class="card-species">' + species + '</h3>' +
                 '<p class="card-attribution">' + attribution + '</p>' +
                 '<div class="card-meta">' +
                     '<span style="font-size:0.75rem;color:var(--text-secondary);">Card #' +
