@@ -449,7 +449,8 @@ const weightedTotalByAccount = {};
                                 <div class="card-header">
                                     <div class="card-number">Card #${u.card.card_id}</div>
                                     <h3 class="card-species">${u.card.species}</h3>
-                                    <div class="card-class">${u.card.class} • ${u.rarity || u.card.rarity}</div>
+                                    <div class="card-class">${u.card.class}</div>
+                                    <div class="card-rarity">${u.rarity || u.card.rarity}</div>
                                 </div>
                                 ${cardImageTag(u.card, { badge: countBadge })}
                                 <div class="card-content">

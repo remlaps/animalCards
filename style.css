@@ -630,8 +630,8 @@ a.logo span {
     margin-top: 0.25rem;
 }
 
-/* Card header — assigned card number, species title, and class subtitle shown
-   above the photo (leaderboard + portfolio search earned-card tiles). */
+/* Card header — assigned card number, species title, class and rarity shown
+   above the photo (leaderboard, portfolio search and gallery cards). */
 .card-header {
     padding: 1.25rem 1.5rem 0.75rem;
 }
@@ -646,19 +646,32 @@ a.logo span {
 }
 
 /* Reserve two lines for the title so every card stays the same height and the
-   photos line up; the subtitle is a single reserved line. */
+   photos line up. */
 .card-header .card-species {
     line-height: 1.2;
     min-height: 2.4em;
     margin-bottom: 0.25rem;
 }
 
-/* Subtitle sits directly under the title; the header padding provides the gap
-   before the photo. Overrides the base .card-class margin used elsewhere. */
+/* Class and rarity each get their own line with a fixed reserved height, so the
+   header is the same height on every card and the photos always line up (the
+   longest class, "Fish, Mollusk & Crustacean", can wrap to two lines; rarity
+   names are always one line). */
 .card-header .card-class {
     margin-bottom: 0;
     line-height: 1.2;
+    min-height: 2.4em;
+}
+
+.card-header .card-rarity {
+    margin-bottom: 0;
+    line-height: 1.2;
     min-height: 1.2em;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-secondary);
 }
 
 /* Mystery Card Styling */
@@ -1351,6 +1364,7 @@ a.logo span {
    lines, so cap their reserved height there to keep the fixed card tight. */
 .export-clone .card-header .card-species { min-height: 2.4em; }
 .export-clone .card-header .card-class { min-height: 2.4em; }
+.export-clone .card-header .card-rarity { min-height: 1.2em; }
 .export-clone .card-attribution {
     font-size: 0.9rem;   /* bigger than the on-screen 0.8rem */
     line-height: 1.5;
