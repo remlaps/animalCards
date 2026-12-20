@@ -446,10 +446,13 @@ const weightedTotalByAccount = {};
                             const sexSpan = sexLabel ? `<span style="font-size:0.75rem; font-weight:600;">${sexLabel}</span>` : '';
                             return `
                             <div class="tribute-card" data-rarity="${u.rarity || u.card.rarity || ''}">
+                                <div class="card-header">
+                                    <div class="card-number">Card #${u.card.card_id}</div>
+                                    <h3 class="card-species">${u.card.species}</h3>
+                                    <div class="card-class">${u.card.class} • ${u.rarity || u.card.rarity}</div>
+                                </div>
                                 ${cardImageTag(u.card, { badge: countBadge })}
                                 <div class="card-content">
-                                    <div class="card-class">${u.card.class} • ${u.rarity || u.card.rarity}</div>
-                                    <h3 class="card-species">${u.card.species}</h3>
                                     ${u.card.is_generic ? `<p style="color: var(--text-secondary); font-size: 0.8rem; font-style: italic; margin-top: 0.25rem;">${u.generic_reason === 'below_minimum' ? 'The burn was below the minimum required for any species card this block, so no species card was issued.' : 'A specific species will be released in the future.'}</p>` : ''}
                                     <p class="card-attribution" title="${beneficiaryTip(api, u.rarity || u.card.rarity)}">Winner: @${account} • Generation: ${u.card.generation} • Photo by ${u.card.photo_credit}</p>
                                     <div class="card-meta">

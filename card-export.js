@@ -178,12 +178,14 @@
     // Canonical export geometry. Fixing the width means text always wraps at the
     // same point (the live card's width depends on the viewport / grid), and the
     // 4:3 photo box (matching the on-screen card) makes every photo the same size
-    // and scale. The minimum card height, together with the reserved line heights
-    // in style.css, makes every exported PNG the same size even when a field wraps.
+    // and scale. A FIXED card height, together with the reserved line heights in
+    // style.css, makes every exported PNG exactly the same size (no card grows or
+    // clips); the height is sized to fit the tallest card (header + photo +
+    // generic note + 3-line attribution + meta).
     var EXPORT_CARD_WIDTH = 320;
     var EXPORT_IMAGE_ASPECT = 4 / 3;  // standard photo box shape (matches style.css)
     var EXPORT_IMAGE_HEIGHT = Math.round((EXPORT_CARD_WIDTH - 2 * EXPORT_BORDER_PX) / EXPORT_IMAGE_ASPECT);
-    var EXPORT_CARD_HEIGHT = 560;    // canonical minimum card height (px)
+    var EXPORT_CARD_HEIGHT = 720;    // fixed card height (px) — identical for every export
 
     // Snapshot `node` to a PNG data URL. Captures an offscreen clone so the live
     // card is never mutated or reflowed. The clone gets an explicit border + glow
@@ -199,12 +201,12 @@
         var clone = node.cloneNode(true);
         clone.classList.add('export-clone');
         clone.style.boxSizing = 'border-box';
-        // Canonical size. The width is fixed (the live card's width depends on the
-        // viewport / grid), and `minHeight` — rather than a hard height — keeps
-        // cards uniform while still letting the occasional extra-long card grow
-        // instead of clipping its text.
+        // Canonical fixed size. The width is fixed (the live card's width depends
+        // on the viewport / grid) and the height is a hard height (not a minimum)
+        // so every exported PNG is exactly the same dimensions; the reserved line
+        // heights in style.css guarantee the content fits without clipping.
         clone.style.width = EXPORT_CARD_WIDTH + 'px';
-        clone.style.minHeight = EXPORT_CARD_HEIGHT + 'px';
+        clone.style.height = EXPORT_CARD_HEIGHT + 'px';
         // Standard 4:3 photo box at the canonical width (matches style.css), so
         // every photo is cropped to the same size and scale.
         var imageBox = clone.querySelector('.card-image-container');
