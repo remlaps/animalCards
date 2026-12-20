@@ -185,7 +185,7 @@
     var EXPORT_CARD_WIDTH = 320;
     var EXPORT_IMAGE_ASPECT = 4 / 3;  // standard photo box shape (matches style.css)
     var EXPORT_IMAGE_HEIGHT = Math.round((EXPORT_CARD_WIDTH - 2 * EXPORT_BORDER_PX) / EXPORT_IMAGE_ASPECT);
-    var EXPORT_CARD_HEIGHT = 720;    // fixed card height (px) — identical for every export
+    var EXPORT_CARD_HEIGHT = 780;    // fixed card height (px) — identical for every export
 
     // Snapshot `node` to a PNG data URL. Captures an offscreen clone so the live
     // card is never mutated or reflowed. The clone gets an explicit border + glow
