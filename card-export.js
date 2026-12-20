@@ -178,11 +178,13 @@
     // Canonical export geometry. Fixing the width means text always wraps at the
     // same point (the live card's width depends on the viewport / grid), and the
     // 4:3 photo box (matching the on-screen card) makes every photo the same size
-    // and scale. A FIXED card height, together with the reserved line heights in
-    // style.css, makes every exported PNG exactly the same size (no card grows or
-    // clips); the height is sized to fit the tallest card (header + photo +
-    // generic note + 3-line attribution + meta).
-    var EXPORT_CARD_WIDTH = 320;
+    // and scale. The width is chosen so the WHOLE card's proportions match the
+    // on-screen cards (4:3 photo, ~1.6:1 portrait card) instead of coming out
+    // narrow and tall. A FIXED card height, together with the reserved line
+    // heights in style.css, makes every exported PNG exactly the same size (no
+    // card grows or clips); the height fits the tallest card (header + photo +
+    // generic note + attribution + meta).
+    var EXPORT_CARD_WIDTH = 480;
     var EXPORT_IMAGE_ASPECT = 4 / 3;  // standard photo box shape (matches style.css)
     var EXPORT_IMAGE_HEIGHT = Math.round((EXPORT_CARD_WIDTH - 2 * EXPORT_BORDER_PX) / EXPORT_IMAGE_ASPECT);
     var EXPORT_CARD_HEIGHT = 780;    // fixed card height (px) — identical for every export

@@ -1347,6 +1347,10 @@ a.logo span {
    species / class / attribution can't change the card's total height. */
 .export-clone .card-class { min-height: 3.2em; }
 .export-clone .card-species { min-height: 3.2em; }
+/* Earned cards: at the wider export width the header title/subtitle fit in two
+   lines, so cap their reserved height there to keep the fixed card tight. */
+.export-clone .card-header .card-species { min-height: 2.4em; }
+.export-clone .card-header .card-class { min-height: 2.4em; }
 .export-clone .card-attribution {
     font-size: 0.9rem;   /* bigger than the on-screen 0.8rem */
     line-height: 1.5;
