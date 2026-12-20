@@ -407,6 +407,20 @@ a.logo span {
     margin-bottom: 4rem;
 }
 
+/* Gallery has no difficulty sidebar, so its full-width grid fits more (narrower)
+   auto-fill columns than Portfolio Search. Above the sidebar breakpoint, cap the
+   gallery grid to the same width as Search's content column (container − 300px
+   sidebar − 40px gap) and center it, so gallery cards are the same size as
+   portfolio-search cards and long species names stay on one line. At ≤960px the
+   sidebar collapses and the two pages already match. */
+@media (min-width: 961px) {
+    #gallery-grid {
+        max-width: calc(100% - 340px);
+        margin-left: auto;
+        margin-right: auto;
+    }
+}
+
 .tribute-card {
     --rarity-color: var(--glass-border);
     --rarity-glow: transparent;
@@ -438,7 +452,7 @@ a.logo span {
 .card-image-container {
     position: relative;
     width: 100%;
-    height: 250px; /* 220px → 250px (+14%) so card photos aren't cropped vertically */
+    aspect-ratio: 4 / 3; /* standard photo shape so every card photo fills the same box */
     background: linear-gradient(145deg, #1e293b, #0f172a);
     overflow: hidden;
 }
@@ -628,6 +642,50 @@ a.logo span {
     color: var(--text-secondary);
     font-size: 0.8rem;
     margin-top: 0.25rem;
+}
+
+/* Card header — assigned card number, species title, class and rarity shown
+   above the photo (leaderboard, portfolio search and gallery cards). */
+.card-header {
+    padding: 1.25rem 1.5rem 0.75rem;
+}
+
+.card-number {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    margin-bottom: 0.5rem;
+}
+
+/* Reserve two lines for the title so every card stays the same height and the
+   photos line up. */
+.card-header .card-species {
+    line-height: 1.2;
+    min-height: 2.4em;
+    margin-bottom: 0.25rem;
+}
+
+/* Class and rarity each get their own line with a fixed reserved height, so the
+   header is the same height on every card and the photos always line up (the
+   longest class, "Fish, Mollusk & Crustacean", can wrap to two lines; rarity
+   names are always one line). */
+.card-header .card-class {
+    margin-bottom: 0;
+    line-height: 1.2;
+    min-height: 2.4em;
+}
+
+.card-header .card-rarity {
+    margin-bottom: 0;
+    line-height: 1.2;
+    min-height: 1.2em;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-secondary);
 }
 
 /* Mystery Card Styling */
@@ -1293,3 +1351,128 @@ a.logo span {
     transform: none;
 }
 
+/* PNG export normalization. card-export.js adds `.export-clone` to the card it
+   snapshots, so these rules only affect the exported image, never the live site.
+   A canonical width plus a FIXED height keeps every exported card exactly the
+   same size; the reserved line heights and the flex layout make the total
+   deterministic so no field can wrap and change the height or get clipped. */
+.export-clone .card-header {
+    flex-shrink: 0;
+}
+
+.export-clone .card-content {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Keep the photo box at its fixed height so the content absorbs the slack. */
+.export-clone .card-image-container {
+    flex-shrink: 0;
+}
+
+/* Reserve room for wrapped lines in the fields most likely to wrap, so a long
+   species / class / attribution can't change the card's total height. */
+.export-clone .card-class { min-height: 3.2em; }
+.export-clone .card-species { min-height: 3.2em; }
+/* Earned cards: at the wider export width the header title/subtitle fit in two
+   lines, so cap their reserved height there to keep the fixed card tight. */
+.export-clone .card-header .card-species { min-height: 2.4em; }
+.export-clone .card-header .card-class { min-height: 2.4em; }
+.export-clone .card-header .card-rarity { min-height: 1.2em; }
+.export-clone .card-attribution {
+    font-size: 0.9rem;   /* bigger than the on-screen 0.8rem */
+    line-height: 1.5;
+    min-height: 4.5em;   /* reserve 3 wrapped lines */
+}
+
+/* Leaderboard "Cards Won" pivot: class rows x rarity columns with totals */
+.lb-pivot {
+    border-collapse: collapse;
+    font-size: 0.78rem;
+    line-height: 1.15;
+}
+.lb-pivot th, .lb-pivot td {
+    padding: 0.2rem 0.5rem;
+    text-align: right;
+    background: transparent;
+    color: var(--text-primary);
+    font-weight: 500;
+    font-size: 0.78rem;
+    text-transform: none;
+    letter-spacing: 0;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--glass-border);
+}
+.lb-pivot thead th {
+    color: var(--text-secondary);
+    font-weight: 600;
+    border-bottom: 2px solid var(--text-secondary, #888);
+}
+.lb-pivot-corner {
+    border-bottom: 2px solid var(--text-secondary, #888);
+}
+.lb-pivot-rowhead {
+    text-align: left;
+    font-weight: 600;
+    color: var(--text-primary);
+    padding-right: 0.85rem;
+}
+.lb-pivot-total {
+    font-weight: 700;
+    color: var(--accent-color, #d4a76a);
+}
+.lb-pivot tfoot th, .lb-pivot tfoot td {
+    border-top: 2px solid var(--text-secondary, #888);
+    border-bottom: none;
+    font-weight: 700;
+}
+.lb-pivot-zero {
+    color: var(--text-secondary);
+    opacity: 0.45;
+}
+.lb-pivot-pending {
+    margin-top: 0.35rem;
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+    font-style: italic;
+}
+
+.lb-pivot-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+.lb-pivot-d {
+    font-weight: 600;
+}
+.lb-pivot-sep {
+    color: var(--text-secondary);
+    opacity: 0.7;
+    margin: 0 1px;
+}
+
+.lb-section-header {
+    cursor: pointer;
+    user-select: none;
+}
+.lb-chevron {
+    font-size: 0.85em;
+    margin-left: 0.4rem;
+    color: var(--text-secondary);
+}
+.lb-section.collapsed .lb-section-content {
+    display: none;
+}
+
+.winner-toggle {
+    cursor: pointer;
+    user-select: none;
+}
+.winner-toggle .lb-chevron::after {
+    content: "\25BE";
+}
+.winner-section.collapsed .winner-toggle .lb-chevron::after {
+    content: "\25B8";
+}
+.winner-section.collapsed .cards-grid {
+    display: none;
+}

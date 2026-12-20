@@ -23,6 +23,21 @@ function dlButton(u, account) {
     });
 }
 
+// Run an async fn over items with at most `concurrency` tasks in flight.
+async function mapWithConcurrency(items, concurrency, fn) {
+    const results = new Array(items.length);
+    let next = 0;
+    async function worker() {
+        while (next < items.length) {
+            const i = next++;
+            results[i] = await fn(items[i], i);
+        }
+    }
+    const n = Math.max(1, Math.min(concurrency, items.length));
+    await Promise.all(Array.from({ length: n }, () => worker()));
+    return results;
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
     const timeFilter = document.getElementById('time-filter');
     const loading = document.getElementById('loading');
@@ -64,6 +79,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const burnSTEEM = {};
             const burnSBD = {};
             const blocksData = {};
+            const burns = []; // every STEEM/SBD burn in the window; each now yields a card
 
             // Group history by block
             for (const item of history) {
@@ -78,6 +94,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                     burners[from] += val; // Total across all assets (used for ranking)
                     if (asset === 'STEEM') burnSTEEM[from] = (burnSTEEM[from] || 0) + val;
                     else if (asset === 'SBD') burnSBD[from] = (burnSBD[from] || 0) + val;
+
+                    if (asset === 'STEEM' || asset === 'SBD') {
+                        burns.push({ account: from, asset, amount: val, block: item.block, trxId: item.trx_id, timestamp: item.timestamp });
+                    }
 
                     if (!blocksData[item.block]) {
                         blocksData[item.block] = {
@@ -98,40 +118,35 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }
             }
 
-            // Determine cards for each block.
-            // winsByAccount -> every card win per account (all serials in the timeframe).
+            // The award policy + winner determination live in the engine; here we
+            // resolve each derived award and bucket it.
+            //   winsByAccount  -> only unique top-burner wins (drives Titles + streak)
+            //   cardsByAccount -> every card, wins + downgraded (drives ranking + lists)
             const winsByAccount = {};
-            const blockNums = Object.keys(blocksData).sort((a, b) => b - a); // Newest blocks first
-
-            for (const blockNum of blockNums) {
-                const bData = blocksData[blockNum];
-
-                const assets = [
-                    { asset: 'STEEM', serial: `${blockNum}.0`, data: bData.STEEM },
-                    { asset: 'SBD', serial: `${blockNum}.1`, data: bData.SBD }
-                ];
-
-                for (const a of assets) {
-                    const isTie = a.data.winners.length > 1;
-                    for (const w of a.data.winners) {
-                        const resolved = await api.resolveCardForBlock(a.serial, w.trx_id, { winningBurnAmount: a.data.maxBurn, tie: isTie });
-                        const mint = {
-                            account: w.account,
-                            status: resolved.status,
-                            className: resolved.className,
-                            rarity: resolved.rarity,
-                            card: resolved.card,
-                            generic_reason: resolved.generic_reason || null,
-                            block: blockNum,
-                            trx_id: w.trx_id,
-                            serial: a.serial,
-                            asset: a.asset
-                        };
-                        if (!winsByAccount[mint.account]) winsByAccount[mint.account] = [];
-                        winsByAccount[mint.account].push(mint);
-                    }
+            const cardsByAccount = {};
+            const awards = CardResolver.deriveBurnAwards(burns, { mode: getAwardMode() });
+            await mapWithConcurrency(awards, 8, async (a) => {
+                const resolved = await api.resolveCardForBlock(a.serial, a.trxId, { winningBurnAmount: a.amount, downgrade: a.downgrade });
+                const mint = {
+                    account: a.account,
+                    status: resolved.status,
+                    className: resolved.className,
+                    rarity: resolved.rarity,
+                    card: resolved.card,
+                    generic_reason: resolved.generic_reason || null,
+                    block: a.block,
+                    trx_id: a.trxId,
+                    serial: a.serial,
+                    asset: a.asset,
+                    won: a.isWin
+                };
+                if (a.isWin) {
+                    if (!winsByAccount[mint.account]) winsByAccount[mint.account] = [];
+                    winsByAccount[mint.account].push(mint);
                 }
-            }
+                if (!cardsByAccount[mint.account]) cardsByAccount[mint.account] = [];
+                cardsByAccount[mint.account].push(mint);
+            });
 // Weighted card total per account: each card won contributes its rarity's
             // weight (1 for Common, 2 for Rare, 4 for Epic, ... from cards-config.json).
             // Generic and not-yet-released ('none') cards also count, using their slot rarity.
@@ -182,7 +197,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             var streakDays = searchLengthDays(timeConstraint);
 
 const weightedTotalByAccount = {};
-            for (const [acct, mints] of Object.entries(winsByAccount)) {
+            for (const [acct, mints] of Object.entries(cardsByAccount)) {
                 let total = 0;
                 for (const m of mints) {
                     total += api.beneficiaries[m.rarity] || 1;
@@ -207,7 +222,7 @@ const weightedTotalByAccount = {};
             for (const [account] of sortedBurners) {
                 const byCard = new Map();
                 const pendingClasses = new Map();
-                for (const m of (winsByAccount[account] || [])) {
+                for (const m of (cardsByAccount[account] || [])) {
                     if (m.status === 'none') {
                         // No card issued for this class yet; record which class + rarity it would've been.
                         const pkey = `${m.className}|${m.rarity}`;
@@ -215,7 +230,8 @@ const weightedTotalByAccount = {};
                         continue;
                     }
                     const rarity = m.status === 'generic' ? m.rarity : m.card.rarity;
-                    const key = `${m.card.class}|${rarity}|${m.card.species}`;
+                    // Different generations of the same species are distinct cards.
+                    const key = `${m.card.class}|${rarity}|${m.card.species}|${m.card.generation || ''}`;
                     if (!byCard.has(key)) {
                         byCard.set(key, { card: m.card, rarity, generic_reason: m.generic_reason || null, serials: [] });
                     }
@@ -252,6 +268,60 @@ const weightedTotalByAccount = {};
                 return sortDir === 'asc' ? val : -val;
             };
 
+            // Compact "class (rows) x rarity (columns)" pivot for the Cards Won
+            // column, with a totals row and column. Counts are distinct cards;
+            // replaces the old per-card list that grew tall for prolific accounts.
+            const LB_RARITY_AXIS = ['Common', 'Rare', 'Epic', 'Legendary', 'Mythic'];
+            const renderPendingNote = (pendingClasses) => {
+                if (!pendingClasses || pendingClasses.length === 0) return '';
+                const parts = pendingClasses.map(c => c.rarity ? `${c.className} (${c.rarity})` : c.className);
+                return `<div class="lb-pivot-pending">Pending (no card yet): ${parts.join(', ')}</div>`;
+            };
+            const renderCardPivot = (uniqueCards, pendingClasses) => {
+                const matrix = new Map(); // class -> Map(rarity -> { d, t })
+                for (const u of uniqueCards) {
+                    const cls = u.card.class;
+                    const rarity = u.rarity || u.card.rarity;
+                    if (!matrix.has(cls)) matrix.set(cls, new Map());
+                    const m = matrix.get(cls);
+                    const cur = m.get(rarity) || { d: 0, t: 0 };
+                    cur.d += 1; // distinct card (grouped by class+rarity+species)
+                    cur.t += Array.isArray(u.serials) ? u.serials.length : 1; // copies won
+                    m.set(rarity, cur);
+                }
+                const allClasses = (api.classOrder && api.classOrder.length)
+                    ? api.classOrder.slice()
+                    : Object.keys(api.classWeightsObj || {});
+                if (uniqueCards.length === 0) {
+                    return renderPendingNote(pendingClasses) || '<span style="color: var(--text-secondary)">No card won in timeframe</span>';
+                }
+                // Every class is a row, even those the account has no cards in.
+                const rows = allClasses.slice();
+                for (const cls of matrix.keys()) if (rows.indexOf(cls) === -1) rows.push(cls);
+                // Every rarity is a column, even when empty for this account.
+                const cols = LB_RARITY_AXIS.slice();
+                for (const m of matrix.values()) for (const r of m.keys()) if (cols.indexOf(r) === -1) cols.push(r);
+                const get = (cls, r) => { const m = matrix.get(cls); return (m && m.get(r)) || { d: 0, t: 0 }; };
+                const cell = (o) => o.t === 0
+                    ? '<span class="lb-pivot-zero">&middot;</span>'
+                    : `<span class="lb-pivot-d">${o.d}</span><span class="lb-pivot-sep">/</span>${o.t}`;
+                const sum = (items, pick) => items.reduce((acc, x) => { const o = pick(x); acc.d += o.d; acc.t += o.t; return acc; }, { d: 0, t: 0 });
+                const rowSum = (cls) => sum(cols, (r) => get(cls, r));
+                const colSum = (r) => sum(rows, (cls) => get(cls, r));
+                const grand = sum(rows, (cls) => rowSum(cls));
+                let html = '<table class="lb-pivot"><thead><tr><th class="lb-pivot-corner"></th>';
+                for (const r of cols) html += `<th>${r}</th>`;
+                html += '<th class="lb-pivot-total">Total</th></tr></thead><tbody>';
+                for (const cls of rows) {
+                    html += `<tr><th class="lb-pivot-rowhead">${cls}</th>`;
+                    for (const r of cols) html += `<td>${cell(get(cls, r))}</td>`;
+                    html += `<td class="lb-pivot-total">${cell(rowSum(cls))}</td></tr>`;
+                }
+                html += '</tbody><tfoot><tr><th class="lb-pivot-rowhead">Total</th>';
+                for (const r of cols) html += `<td>${cell(colSum(r))}</td>`;
+                html += `<td class="lb-pivot-total">${cell(grand)}</td></tr></tfoot></table>`;
+                return '<div class="lb-pivot-scroll">' + html + '</div>' + renderPendingNote(pendingClasses);
+            };
             const renderTable = () => {
                 const sorted = [...rowData].sort(compareRows);
 
@@ -287,24 +357,6 @@ const weightedTotalByAccount = {};
                     const uniqueCards = row.cardsArr;
                     const pendingClasses = row.pendingArr;
 
-                    const issuedHtml = uniqueCards.map(u => `
-                        <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.4rem;">
-                            ${cardThumbTag(u.card, { imgStyle: 'width: 28px; height: 28px; border-radius: 4px; object-fit: cover; flex-shrink: 0;' })}
-                            <span style="font-weight: 600;">${u.card.species}</span>
-                            ${u.card.is_generic ? `<span class="rarity-badge" style="font-size:0.7rem; color:var(--text-secondary); border:1px solid var(--border-color,rgba(128,128,128,0.3)); border-radius:4px; padding:1px 5px;">${u.rarity || u.card.rarity}</span>` : ''}
-                        </div>`).join('');
-
-                    const pendingHtml = pendingClasses.map(c => `
-                        <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.4rem;">
-                            <span style="font-weight: 600;">${c.className}</span>
-                            <span class="rarity-badge" style="font-size:0.7rem; color:var(--text-secondary); border:1px solid var(--border-color,rgba(128,128,128,0.3)); border-radius:4px; padding:1px 5px;">${c.rarity || ''}</span>
-                            <span style="color: var(--text-secondary); font-size: 0.75rem;">(no card released yet)</span>
-                        </div>`).join('');
-
-                    const cardHtml = (issuedHtml || pendingHtml)
-                        ? issuedHtml + pendingHtml
-                        : '<span style="color: var(--text-secondary)">No card won in timeframe</span>';
-
                     const tr = document.createElement('tr');
                     tr.innerHTML = `
                         <td class="rank-cell">#${index + 1}</td>
@@ -313,19 +365,9 @@ const weightedTotalByAccount = {};
                         <td style="font-weight: 600;">${row.weighted}</td>
                         <td>${row.steem.toFixed(3)}</td>
                         <td>${row.sbd.toFixed(3)}</td>
-                        <td>${cardHtml}</td>
+                        <td class="lb-cards-cell">${renderCardPivot(uniqueCards, pendingClasses)}</td>
                     `;
                     tbody.appendChild(tr);
-
-                    const mobileCardChips = (uniqueCards.length > 0 || pendingClasses.length > 0)
-                        ? [...uniqueCards.map(u => `
-                            <span class="leaderboard-card-chip">
-                                ${cardThumbTag(u.card)}
-                                ${u.card.species}${u.card.is_generic ? ` (${u.rarity})` : ''}
-                            </span>`),
-                            ...pendingClasses.map(c => `
-                            <span class="leaderboard-card-chip pending">${c.className}${c.rarity ? ` (${c.rarity} pending)` : ' (pending)'}</span>`)].join('')
-                        : '<span style="color: var(--text-secondary); font-size: 0.85rem;">No card won in timeframe</span>';
 
                     const mobileRow = document.createElement('div');
                     mobileRow.className = 'leaderboard-card-row';
@@ -356,7 +398,7 @@ const weightedTotalByAccount = {};
                         </div>
                         <div class="leaderboard-cards-preview">
                             <div class="leaderboard-cards-preview-label">Cards Won</div>
-                            <div class="leaderboard-cards-list">${mobileCardChips}</div>
+                            ${renderCardPivot(uniqueCards, pendingClasses)}
                         </div>
                     `;
                     const tc = document.querySelector('.leaderboard-table-container');
@@ -400,16 +442,23 @@ const weightedTotalByAccount = {};
                             const serialOrQty = qty > 1
                                 ? `<span style="font-size:0.75rem;">Quantity: <strong style="color:var(--text-primary);">${qty}</strong></span>`
                                 : `<span style="font-size:0.75rem;">Serial: <strong style="color:var(--text-primary);">${u.serials[0]}</strong></span>`;
+                            const sexLabel = cardSexLabel(u.card, u.serials, getSexLabels());
+                            const sexSpan = sexLabel ? `<span style="font-size:0.75rem; font-weight:600;">${sexLabel}</span>` : '';
                             return `
                             <div class="tribute-card" data-rarity="${u.rarity || u.card.rarity || ''}">
+                                <div class="card-header">
+                                    <div class="card-number">Card #${u.card.card_id}</div>
+                                    <h3 class="card-species">${u.card.species}</h3>
+                                    <div class="card-class">${u.card.class}</div>
+                                    <div class="card-rarity">${u.rarity || u.card.rarity}</div>
+                                </div>
                                 ${cardImageTag(u.card, { badge: countBadge })}
                                 <div class="card-content">
-                                    <div class="card-class">${u.card.class} • ${u.rarity || u.card.rarity}</div>
-                                    <h3 class="card-species">${u.card.species}</h3>
                                     ${u.card.is_generic ? `<p style="color: var(--text-secondary); font-size: 0.8rem; font-style: italic; margin-top: 0.25rem;">${u.generic_reason === 'below_minimum' ? 'The burn was below the minimum required for any species card this block, so no species card was issued.' : 'A specific species will be released in the future.'}</p>` : ''}
                                     <p class="card-attribution" title="${beneficiaryTip(api, u.rarity || u.card.rarity)}">Winner: @${account} • Generation: ${u.card.generation} • Photo by ${u.card.photo_credit}</p>
                                     <div class="card-meta">
                                         ${serialOrQty}
+                                        ${sexSpan}
                                         ${dlButton(u, account)}
                                     </div>
                                 </div>
@@ -418,11 +467,12 @@ const weightedTotalByAccount = {};
 
                     return `
                         <div class="winner-section" style="margin-bottom: 2.5rem;">
-                            <h4 style="font-family: 'Outfit'; font-size: 1.25rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.75rem;">
+                            <h4 class="winner-toggle" role="button" tabindex="0" aria-expanded="true" style="font-family: 'Outfit'; font-size: 1.25rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.75rem;">
                                 @${account}
                                 <span style="color: var(--text-secondary); font-size: 0.9rem;">
                                     ${(burnSTEEM[account] || 0).toFixed(3)} STEEM • ${(burnSBD[account] || 0).toFixed(3)} SBD
                                 </span>
+                                <span class="lb-chevron" aria-hidden="true"></span>
                             </h4>
                             <div class="cards-grid">${cardsHtml}</div>
                         </div>`;
@@ -465,6 +515,58 @@ loading.style.display = 'none';
             loadingError.textContent = `Error loading leaderboard data: ${error.message}`;
         }
     }
+
+    // Collapsible summary table (expand/collapse the section and its mobile rows).
+    const summaryToggle = document.getElementById('summary-table-toggle');
+    const summarySection = document.getElementById('summary-section');
+    if (summaryToggle && summarySection) {
+        const chevron = summaryToggle.querySelector('.lb-chevron');
+        const applySummaryState = () => {
+            const collapsed = summarySection.classList.contains('collapsed');
+            summaryToggle.setAttribute('aria-expanded', String(!collapsed));
+            if (chevron) chevron.textContent = collapsed ? '\u25B8' : '\u25BE';
+        };
+        summaryToggle.addEventListener('click', () => {
+            summarySection.classList.toggle('collapsed');
+            applySummaryState();
+        });
+        summaryToggle.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); summaryToggle.click(); }
+        });
+        applySummaryState();
+    }
+    // Collapsible Card Winners accounts (delegated so it survives re-renders).
+    cardsGrid.addEventListener('click', (e) => {
+        const toggle = e.target.closest && e.target.closest('.winner-toggle');
+        if (!toggle) return;
+        const section = toggle.closest('.winner-section');
+        if (!section) return;
+        const collapsed = section.classList.toggle('collapsed');
+        toggle.setAttribute('aria-expanded', String(!collapsed));
+    });
+    cardsGrid.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const toggle = e.target.closest && e.target.closest('.winner-toggle');
+        if (!toggle) return;
+        e.preventDefault();
+        toggle.click();
+    });
+    // Surface Steem RPC retry state so a busy/slow node doesn't look frozen.
+    // callSteem retries transient errors with backoff and calls this hook.
+    const DEFAULT_STATUS = 'Scanning blockchain for recent burns...';
+    api.onRetry = (info) => {
+        if (!info || !loadingStatus) return;
+        if (info.phase === 'retrying') {
+            const why = info.reason === 'busy' ? 'Steem node busy'
+                      : info.reason === 'timeout' ? 'Steem node not responding'
+                      : 'Steem node error';
+            loadingStatus.textContent = `${why} — retrying (attempt ${info.retry}/${info.retries})…`;
+        } else if (info.phase === 'recovered') {
+            loadingStatus.textContent = DEFAULT_STATUS;
+        } else if (info.phase === 'failed') {
+            loadingStatus.textContent = 'Steem node unavailable.';
+        }
+    };
 
     timeFilter.addEventListener('change', loadLeaderboard);
     renderDifficultyDashboard();

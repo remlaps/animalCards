@@ -5,6 +5,11 @@ class BlockchainAPI {
         this.cardsConfig = [];
         this.classWeights = [];
         this.classOrder = [];
+        // Optional hook a page can set to surface RPC retry state:
+        //   api.onRetry = (info) => { ... }
+        // info = { phase, method, retry, retries, reason, error, delayMs } where
+        // phase is 'retrying' | 'recovered' | 'failed'.
+        this.onRetry = null;
         this.loadConfig();
     }
 
@@ -44,13 +49,30 @@ class BlockchainAPI {
         // gentler backoff instead of aborting a multi-minute scan.
         const LOCK_BASE_MS = 1500;
         const LOCK_MAX_MS = 30000;
+        // Abort a request the node accepts but never answers. Without this the
+        // fetch promise never settles on a stalled node, so the retry/backoff
+        // never fires and the page hangs forever ("Fetching burn history...").
+        // Aborting makes the call reject; the loop retries and, if the node never
+        // recovers, surfaces a clean error instead of an infinite spinner.
+        const RPC_TIMEOUT_MS = 20000;
+        // Optional retry-state hook set by a page (api.onRetry), invoked with
+        // { phase: 'retrying'|'recovered'|'failed', method, retry, retries, reason, error, delayMs }.
+        const notify = (info) => {
+            if (typeof this.onRetry === 'function') {
+                try { this.onRetry(info); } catch (e) { /* a UI hook must never break RPC */ }
+            }
+        };
         let lastErr;
+        let retried = false;
         for (let attempt = 0; attempt <= retries; attempt++) {
+            const controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+            const timer = controller ? setTimeout(() => controller.abort(), RPC_TIMEOUT_MS) : null;
             try {
                 const response = await fetch(STEEM_API_URL, {
                     method: 'POST',
                     body: JSON.stringify(payload),
-                    headers: { 'Content-Type': 'application/json' }
+                    headers: { 'Content-Type': 'application/json' },
+                    signal: controller ? controller.signal : undefined
                 });
                 if (!response.ok) {
                     // 429/5xx are transient; let the retry loop handle them.
@@ -64,9 +86,13 @@ class BlockchainAPI {
                     throw new Error(`Invalid JSON response for ${method}`);
                 }
                 if (data.error) throw new Error(data.error.message);
+                if (retried) notify({ phase: 'recovered', method });
                 return data.result;
             } catch (e) {
-                lastErr = e;
+                const aborted = !!(controller && controller.signal.aborted);
+                lastErr = aborted
+                    ? new Error(`The Steem node did not respond to ${method} within ${RPC_TIMEOUT_MS / 1000}s`)
+                    : e;
                 if (attempt === retries) break;
                 const locked = /database lock/i.test(String((e && e.message) || e));
                 // Exponential backoff with +/-25% jitter so concurrent retries
@@ -76,9 +102,22 @@ class BlockchainAPI {
                     locked ? LOCK_MAX_MS : RETRY_MAX_MS
                 );
                 const delay = Math.round(base * (0.75 + Math.random() * 0.5));
+                retried = true;
+                notify({
+                    phase: 'retrying',
+                    method,
+                    retry: attempt + 1,
+                    retries: retries,
+                    reason: aborted ? 'timeout' : (locked ? 'busy' : 'error'),
+                    error: lastErr && lastErr.message,
+                    delayMs: delay
+                });
                 await new Promise(r => setTimeout(r, delay));
+            } finally {
+                if (timer) clearTimeout(timer);
             }
         }
+        notify({ phase: 'failed', method, error: lastErr && lastErr.message });
         throw lastErr;
     }
 
@@ -109,15 +148,16 @@ class BlockchainAPI {
                 winning_burn_amount: opts.winningBurnAmount
             };
         }
-        // Always apply the tie flag if present (works with or without RABD).
-        if (opts.tie) {
+        // Always apply the downgrade flag if present (works with or without RABD).
+        if (opts.downgrade) {
             if (!constraints) constraints = {};
-            constraints.tie = true;
+            constraints.downgrade = true;
         }
         return CardResolver.resolveCardForBlock(serialNumber, blockHash, {
             cards: this.cardsConfig,
             class_weights: this.classWeightsObj,
-            slot_layouts: this.rawConfig ? this.rawConfig.slot_layouts : null
+            slot_layouts: this.rawConfig ? this.rawConfig.slot_layouts : null,
+            generations: this.rawConfig ? this.rawConfig.generations : null
         }, constraints);
     }
 
@@ -242,6 +282,71 @@ class BlockchainAPI {
 }
 
 const api = new BlockchainAPI();
+
+// --- Sex designation -------------------------------------------------------
+// A card's sex is a pure function of its serial's block parity, mapped through a
+// game-level vocabulary defined in cards-config.json:
+//     "sex_labels": { "odd": "Male", "even": "Female" }
+// (falls back to that default when the config omits it). The asset suffix (".0" =
+// STEEM, ".1" = SBD) is ignored. A species opts out via an optional per-card
+// `reproduction` field ("sexed" = default/absent, "unsexed", "sex-changing",
+// "sex-changing-m2f", "sex-changing-f2m"); any value other than absent/"sexed"
+// suppresses the designation for now.
+const DEFAULT_SEX_LABELS = { odd: 'Male', even: 'Female' };
+
+// The parity -> label mapping from config, or the default when absent/unloaded.
+function getSexLabels() {
+    return (typeof api !== 'undefined' && api && api.rawConfig && api.rawConfig.sex_labels) || DEFAULT_SEX_LABELS;
+}
+
+// The award policy from config (see card-resolver.deriveBurnAwards): 'all_burns'
+// (default) or 'winners_only'.
+function getAwardMode() {
+    return (typeof api !== 'undefined' && api && api.rawConfig && api.rawConfig.award_mode) || 'all_burns';
+}
+
+// Map a serial's block parity to its sex label. `labels` comes from config.
+function sexFromSerial(serial, labels) {
+    labels = labels || DEFAULT_SEX_LABELS;
+    const block = parseInt(String(serial == null ? '' : serial).split('.')[0], 10);
+    if (isNaN(block)) return null;
+    return (block % 2 === 1) ? labels.odd : labels.even;
+}
+
+// Sex label -> on-card glyph (presentation detail).
+const SEX_GLYPHS = { Male: '♂', Female: '♀' };
+
+// Whether a resolved card's species shows a sex designation. Generic cards,
+// placeholders, and any species flagged unsexed/sex-changing are excluded.
+function cardIsSexed(card) {
+    if (!card || card.is_generic || card.isPlaceholder) return false;
+    const r = card.reproduction;
+    return r == null || r === '' || r === 'sexed';
+}
+
+// Label for a card: "<glyph> <sex>" for a single serial, or a "<glyph>N · <glyph>N"
+// tally when several serials are grouped. Returns '' when the card is not sexed.
+function cardSexLabel(card, serials, labels) {
+    if (!cardIsSexed(card)) return '';
+    labels = labels || DEFAULT_SEX_LABELS;
+    const list = (serials || []).filter(Boolean);
+    if (!list.length) return '';
+    if (list.length === 1) {
+        const s = sexFromSerial(list[0], labels);
+        if (!s) return '';
+        return SEX_GLYPHS[s] ? (SEX_GLYPHS[s] + ' ' + s) : s;
+    }
+    const counts = {};
+    for (const ser of list) {
+        const s = sexFromSerial(ser, labels);
+        if (s) counts[s] = (counts[s] || 0) + 1;
+    }
+    const order = [labels.odd, labels.even];
+    for (const k of Object.keys(counts)) { if (order.indexOf(k) === -1) order.push(k); }
+    const parts = [];
+    for (const k of order) { if (counts[k]) parts.push((SEX_GLYPHS[k] || '') + counts[k]); }
+    return parts.join(' · ');
+}
 
 // --- Card image loading ----------------------------------------------------
 // Shared by search.js and leaderboard.js. Every card image is loaded through
@@ -723,7 +828,8 @@ async function renderDifficultyDashboard() {
                 `<i class="dash-dot" data-r="${r.toLowerCase()}"></i>` +
                 `<span class="dash-name">${r}</span>` +
                 `<span class="dash-val">${fmtRange(info.minBurnsSteem[r], info.minBurnsSbd[r])}</span>`
-            ).join('') + `</div>`;
+            ).join('') + `</div>` +
+                `<p class="dash-note" style="margin-top:0.6rem;">These are the minimum burns needed to qualify for each rarity. Your winning burn sets the highest rarity you're eligible for; your card is then drawn from the rarities you qualify for — so clearing a minimum doesn't guarantee that exact rarity.</p>`;
         }
 
         const foot = info.nextFloorBlock != null
