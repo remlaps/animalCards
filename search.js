@@ -503,7 +503,8 @@ const verifyBadge = (c) => `<span class="verify-badge" title="Hash: ${c.trx_id}"
                     cardEl.innerHTML = `
                             <div class="card-header">
                                 <h3 class="card-species pending-card-species">Card Not Released Yet</h3>
-                                <div class="card-class">${c.cls} • ${c.rarity || ''} • Awaiting Release</div>
+                                <div class="card-class">${c.cls}</div>
+                                ${c.rarity ? `<div class="card-rarity">${c.rarity}</div>` : ''}
                             </div>
                             <div class="card-image-container pending-card-image">
                                 <span class="pending-icon">✦</span>
@@ -522,7 +523,8 @@ const verifyBadge = (c) => `<span class="verify-badge" title="Hash: ${c.trx_id}"
                             <div class="card-header">
                                 ${c.card_id != null ? `<div class="card-number">Card #${c.card_id}</div>` : ''}
                                 <h3 class="card-species">${c.species}</h3>
-                                <div class="card-class">${c.cls} • ${c.rarity}</div>
+                                <div class="card-class">${c.cls}</div>
+                                <div class="card-rarity">${c.rarity}</div>
                             </div>
                             ${cardImageTag(c, { badge: showCount ? `<span class="card-count-badge">×${count}</span>` : '' })}
                             <div class="card-content">
