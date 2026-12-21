@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- Non-winner (loser/tie) cards now show a unique display serial
+  `block.asset.trxInBlock` (e.g. `112354000.0.3`) instead of the shared
+  `block.asset`; the unique winner keeps `block.asset`. The draw
+  (species/rarity/generation) is unchanged, so existing cards resolve identically.
+
 ## [1.0.0] - 2026-12-20
 
 ### Added
