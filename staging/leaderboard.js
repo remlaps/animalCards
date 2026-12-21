@@ -96,7 +96,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     else if (asset === 'SBD') burnSBD[from] = (burnSBD[from] || 0) + val;
 
                     if (asset === 'STEEM' || asset === 'SBD') {
-                        burns.push({ account: from, asset, amount: val, block: item.block, trxId: item.trx_id, timestamp: item.timestamp });
+                        burns.push({ account: from, asset, amount: val, block: item.block, trxId: item.trx_id, trxInBlock: item.trx_in_block, timestamp: item.timestamp });
                     }
 
                     if (!blocksData[item.block]) {
@@ -136,7 +136,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     generic_reason: resolved.generic_reason || null,
                     block: a.block,
                     trx_id: a.trxId,
-                    serial: a.serial,
+                    serial: a.displaySerial,
                     asset: a.asset,
                     won: a.isWin
                 };

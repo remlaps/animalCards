@@ -330,8 +330,9 @@
     // Award derivation — the game's award *policy*, kept in the engine so every
     // front-end (and the CLI) computes identical awards from the same burn history.
     //
-    //   burns: [{ account, block, asset, amount, trxId }] — every burn to `null` in
-    //     scope (asset is an opaque string key, e.g. "STEEM"/"SBD").
+    //   burns: [{ account, block, asset, amount, trxId, trxInBlock? }] — every burn
+    //     to `null` in scope (asset is an opaque string key, e.g. "STEEM"/"SBD").
+    //     trxInBlock (optional) is the transaction's index within the block.
     //   opts.mode: 'all_burns' (default) | 'winners_only'
     //     - 'all_burns'    : every burn earns a card; only the block+asset's *unique*
     //                        top burner gets the full card, everyone else is downgraded.
@@ -353,7 +354,13 @@
 
     // Derive the awards for a list of burns (the *policy* layer). Returns awards
     // aligned to the input order:
-    //   [{ account, block, asset, amount, trxId, serial, isWin, downgrade }]
+    //   [{ account, block, asset, amount, trxId, serial, displaySerial, isWin, downgrade }]
+    //   serial        — canonical draw identity (`block.assetSuffix`); pass this to
+    //                   resolveCardForBlock() together with trxId.
+    //   displaySerial — user-facing serial. The unique winner keeps `serial`; each
+    //                   non-winner appends `.<trxInBlock>` (e.g. `1234.0.3`) so its
+    //                   serial is unique and visibly marked as a non-winner. Display
+    //                   only — never fed into the draw.
     //   isWin     — the unique top burner of its block+asset (gets the full card).
     //   downgrade — hand to resolveCardForBlock() to drop one rarity tier.
     // `winners` is the output of findBurnWinners(); pass it when you already have
@@ -378,13 +385,16 @@
                 downgrade = !isWin;               // everyone but the sole winner
             }
             const suffix = assetSuffix[b.asset] != null ? assetSuffix[b.asset] : '';
+            const serial = `${b.block}.${suffix}`;
+            const displaySerial = (!isWin && b.trxInBlock != null) ? `${serial}.${b.trxInBlock}` : serial;
             awards.push({
                 account: b.account,
                 block: b.block,
                 asset: b.asset,
                 amount: b.amount,
                 trxId: b.trxId,
-                serial: `${b.block}.${suffix}`,
+                serial: serial,
+                displaySerial: displaySerial,
                 isWin: isWin,
                 downgrade: downgrade
             });
