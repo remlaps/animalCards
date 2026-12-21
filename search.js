@@ -171,7 +171,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const val = parseFloat(valStr);
                 if (asset !== 'STEEM' && asset !== 'SBD') continue;
 
-                allBurns.push({ account: from, block: item.block, asset, amount: val, trxId: item.trx_id });
+                allBurns.push({ account: from, block: item.block, asset, amount: val, trxId: item.trx_id, trxInBlock: item.trx_in_block });
 
                 // Record the searched account's own burns for the stats line.
                 if (from === account) {
@@ -183,6 +183,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                         memo: op[1].memo,
                         block: item.block,
                         trx_id: item.trx_id,
+                        trx_in_block: item.trx_in_block,
                         timestamp: item.timestamp
                     });
                 }
@@ -214,7 +215,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 // The engine decides who earns a card and who is downgraded, per the
                 // config's award_mode.
                 const awards = CardResolver.deriveBurnAwards(
-                    myBurns.map(t => ({ account: account, block: blockNum, asset: t.unit, amount: t.amount, trxId: t.trx_id })),
+                    myBurns.map(t => ({ account: account, block: blockNum, asset: t.unit, amount: t.amount, trxId: t.trx_id, trxInBlock: t.trx_in_block })),
                     { mode: getAwardMode() },
                     burnWinners
                 );
@@ -250,7 +251,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                         generic_reason: resolved.generic_reason || null,
                         block: blockNum,
                         trx_id: a.trxId,
-                        serial: a.serial,
+                        serial: a.displaySerial,
                         won: a.isWin,
                         timestamp: blockTimestamp || fallbackTimestamp(tsByTrx[a.trxId])
                     });
@@ -441,13 +442,17 @@ document.addEventListener('DOMContentLoaded', async () => {
                 (!state.rarity || c.rarity === state.rarity) &&
                 (!state.generation || c.generation === state.generation));
 
-            // Parse a card's serial ("BLOCK.SUFFIX") into sortable numeric parts.
+            // Parse a card's serial ("BLOCK.SUFFIX[.TXN]") into sortable numeric parts.
             const serialParts = (serial) => {
-                const s = String(serial ?? '');
-                const dot = s.indexOf('.');
-                const block = dot >= 0 ? parseInt(s.slice(0, dot), 10) : parseInt(s, 10);
-                const suffix = dot >= 0 ? parseInt(s.slice(dot + 1), 10) : 0;
-                return { block: isNaN(block) ? 0 : block, suffix: isNaN(suffix) ? 0 : suffix };
+                const parts = String(serial ?? '').split('.');
+                const block = parseInt(parts[0], 10);
+                const suffix = parseInt(parts[1], 10);
+                const txn = parseInt(parts[2], 10);
+                return {
+                    block: isNaN(block) ? 0 : block,
+                    suffix: isNaN(suffix) ? 0 : suffix,
+                    txn: isNaN(txn) ? 0 : txn
+                };
             };
 
             // Compare two cards by the current sort key. Used for both the all-cards
@@ -458,7 +463,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (state.sortKey === 'serial') {
                     const pa = serialParts(a.serial);
                     const pb = serialParts(b.serial);
-                    val = (pa.block - pb.block) || (pa.suffix - pb.suffix);
+                    val = (pa.block - pb.block) || (pa.suffix - pb.suffix) || (pa.txn - pb.txn);
                 } else if (state.sortKey === 'rarity') {
                     val = (rarityRankAll[a.rarity] ?? -1) - (rarityRankAll[b.rarity] ?? -1);
                 } else if (state.sortKey === 'class') {
@@ -571,11 +576,13 @@ const verifyBadge = (c) => `<span class="verify-badge" title="Hash: ${c.trx_id}"
                             let best = null;
                             for (const s of g.serials) {
                                 const p = serialParts(s);
-                                if (!best || p.block < best.block || (p.block === best.block && p.suffix < best.suffix)) best = p;
+                                if (!best || p.block < best.block
+                                    || (p.block === best.block && p.suffix < best.suffix)
+                                    || (p.block === best.block && p.suffix === best.suffix && p.txn < best.txn)) best = p;
                             }
-                            g._serial = best || { block: 0, suffix: 0 };
+                            g._serial = best || { block: 0, suffix: 0, txn: 0 };
                         });
-                        groupList.sort((a, b) => dir * ((a._serial.block - b._serial.block) || (a._serial.suffix - b._serial.suffix)));
+                        groupList.sort((a, b) => dir * ((a._serial.block - b._serial.block) || (a._serial.suffix - b._serial.suffix) || (a._serial.txn - b._serial.txn)));
                     } else {
                         groupList.sort((a, b) => {
                             const val = compareItems(a.item, b.item);

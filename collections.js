@@ -287,10 +287,10 @@ form.addEventListener('submit', async (e) => {
                 const val = parseFloat(valStr);
                 if (asset !== 'STEEM' && asset !== 'SBD') continue;
 
-                allBurns.push({ account: from, block: item.block, asset, amount: val, trxId: item.trx_id });
+                allBurns.push({ account: from, block: item.block, asset, amount: val, trxId: item.trx_id, trxInBlock: item.trx_in_block });
 
                 if (from === account) {
-                    transfers.push({ amount: val, unit: asset, block: item.block, trx_id: item.trx_id, timestamp: item.timestamp });
+                    transfers.push({ amount: val, unit: asset, block: item.block, trx_id: item.trx_id, trx_in_block: item.trx_in_block, timestamp: item.timestamp });
                 }
             }
             const burnWinners = CardResolver.findBurnWinners(allBurns);
@@ -314,7 +314,7 @@ form.addEventListener('submit', async (e) => {
                 // The engine decides who earns a card and who is downgraded, per the
                 // config's award_mode.
                 const awards = CardResolver.deriveBurnAwards(
-                    myBurns.map(t => ({ account: account, block: blockNum, asset: t.unit, amount: t.amount, trxId: t.trx_id })),
+                    myBurns.map(t => ({ account: account, block: blockNum, asset: t.unit, amount: t.amount, trxId: t.trx_id, trxInBlock: t.trx_in_block })),
                     { mode: getAwardMode() },
                     burnWinners
                 );
@@ -340,7 +340,7 @@ form.addEventListener('submit', async (e) => {
                     found.push({
                         account, status: resolved.status, className: resolved.className,
                         rarity: resolved.rarity, card: resolved.card, block: blockNum,
-                        trx_id: a.trxId, serial: a.serial, won: a.isWin,
+                        trx_id: a.trxId, serial: a.displaySerial, won: a.isWin,
                         timestamp: blockTimestamp || fallbackTimestamp(tsByTrx[a.trxId])
                     });
                 }
