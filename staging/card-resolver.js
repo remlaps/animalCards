@@ -334,9 +334,9 @@
     //     to `null` in scope (asset is an opaque string key, e.g. "STEEM"/"SBD").
     //     trxInBlock (optional) is the transaction's index within the block.
     //   opts.mode: 'all_burns' (default) | 'winners_only'
-    //     - 'all_burns'    : every burn earns a card; only the block+asset's *unique*
+    //     - 'all_burns'    : every burn yields a card; only the block+asset's *unique*
     //                        top burner gets the full card, everyone else is downgraded.
-    //     - 'winners_only' : only the top burner(s) earn a card; a tie downgrades them.
+    //     - 'winners_only' : only the top burner(s) receive a card; a tie downgrades them.
     //   opts.assetSuffix: map asset -> serial suffix (default { STEEM: '0', SBD: '1' }).
     //
     // A "winner" is the unique largest burn for its block+asset; an exact top tie

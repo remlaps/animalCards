@@ -121,7 +121,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         loadingSpinner.style.display = '';
         loadingStatus.style.display = '';
         loadingProgress.style.display = '';
-        loadingStatus.textContent = 'Scanning blockchain for earned cards...';
+        loadingStatus.textContent = 'Scanning blockchain for collected cards...';
         loadingProgress.textContent = '';
 
         try {
@@ -159,7 +159,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             });
 
             // Track the searched account's own transfers (for the stats line) and every
-            // burn in scope (for award derivation). The award *policy* — who earns a
+            // burn in scope (for award derivation). The award *policy* — who receives a
             // card and who is downgraded — lives in the engine (card-resolver.js).
             const transfers = [];
             const allBurns = [];
@@ -190,7 +190,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
             const burnWinners = CardResolver.findBurnWinners(allBurns);
 
-            // 3) Compute the account's totals. Award derivation (who earns a card and
+            // 3) Compute the account's totals. Award derivation (who receives a card and
             //    who is downgraded) happens per block below, via the engine's
             //    deriveBurnAwards() driven by config's award_mode.
             const totalSteem = transfers.reduce((s, t) => s + (t.unit === 'STEEM' ? t.amount : 0), 0);
@@ -212,7 +212,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const myBurns = transfersByBlock[blockNum] || [];
                 const found = [];
 
-                // The engine decides who earns a card and who is downgraded, per the
+                // The engine decides who receives a card and who is downgraded, per the
                 // config's award_mode.
                 const awards = CardResolver.deriveBurnAwards(
                     myBurns.map(t => ({ account: account, block: blockNum, asset: t.unit, amount: t.amount, trxId: t.trx_id, trxInBlock: t.trx_in_block })),
@@ -221,7 +221,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 );
 
                 // Fetch the block header once (authoritative timestamp) only when this
-                // account earned a *full* card here; otherwise fall back to the
+                // account receives a *full* card here; otherwise fall back to the
                 // account-history timestamp (+3s correction below).
                 let blockTimestamp = null;
                 if (awards.some(a => a.isWin)) {
@@ -485,7 +485,7 @@ const verifyBadge = (c) => `<span class="verify-badge" title="Hash: ${c.trx_id}"
             // Per-card "Download PNG" button (added by card-export.js). Safely
             // no-ops if the export engine failed to load for any reason.
             const dlButton = (c) => (typeof CardExport !== 'undefined' && CardExport.downloadButton)
-                ? CardExport.downloadButton(c, { kind: 'earned' })
+                ? CardExport.downloadButton(c, { kind: 'collected' })
                 : '';
 
 
@@ -493,8 +493,8 @@ const verifyBadge = (c) => `<span class="verify-badge" title="Hash: ${c.trx_id}"
                 const cardEl = document.createElement('div');
                 cardEl.className = 'tribute-card';
                 cardEl.setAttribute('data-rarity', c.rarity || '');
-                if (typeof CardExport !== 'undefined' && CardExport.earnedFilename) {
-                    cardEl.setAttribute('data-export-filename', CardExport.earnedFilename(c));
+                if (typeof CardExport !== 'undefined' && CardExport.collectedFilename) {
+                    cardEl.setAttribute('data-export-filename', CardExport.collectedFilename(c));
                 }
                 const showCount = count > 1;
                 const serialSpan = showCount

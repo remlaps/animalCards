@@ -16,7 +16,7 @@ function beneficiaryTip(api, rarity) {
 function dlButton(u, account) {
     if (typeof CardExport === 'undefined' || !CardExport.downloadButton) return '';
     return CardExport.downloadButton(u.card, {
-        kind: 'earned',
+        kind: 'collected',
         account: account,
         serial: u.serials && u.serials[0],
         cls: u.card.class

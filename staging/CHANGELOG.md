@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Landing-page hero greeting reworded to "Verifiable Collectibles on the Steem
   Blockchain" and the subtitle now says "collect" instead of "earn", so the copy
   no longer implies the cards (whose images are stored off-chain) are immutable.
+- Site-wide terminology: user-facing copy and docs now describe cards as
+  "collected" rather than "earned" (meta/OG/Twitter descriptions, loading text,
+  card-export helpers, and docs).
 
 ## [1.0.0] - 2026-12-20
 
