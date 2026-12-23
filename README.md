@@ -56,7 +56,7 @@ algorithm then:
 2. **Picks a rarity slot from a fixed pool** shared by every class. The slot counts
    come from `slot_layouts` in `cards-config.json`. The entry with the highest
    `block` that is ≤ the winning block applies, so layouts are **append-only**:
-   | Rarity | Slots @ block 0 | Slots @ 2026Q4 (block 110611473) |
+   | Rarity | Slots @ block 0 | Slots @ 2026Q4 (block 112493991) |
    |--------|-----------------|----------------------------------|
    | Common | 8 | 12 |
    | Rare | 3 | 5 |
@@ -64,13 +64,6 @@ algorithm then:
    | Legendary | 2 | 4 |
    | Mythic | 1 | 3 |
    | **Total** | **16** | **28** |
-
-   > ⚠️ **Test placeholder — do not merge as-is.** Block `110611473` is a temporary
-   > value used while developing the 2026Q4 generation. Before merging into
-   > `master`, replace it with the real activation block **both** in the 2026Q4
-   > `slot_layouts` entry's `block` and in the `start_block` of every 2026Q4
-   > card (`#71`–`#84`). Because the site resolves every block with the *current*
-   > config, shipping a placeholder block remaps what past blocks resolve to.
 
    Each slot is then **weighted by its rarity's multiplier** (`Common` 16,
    `Rare` 8, `Epic` 4, `Legendary` 2, `Mythic` 1). A Common slot is chosen 16×
@@ -281,19 +274,19 @@ that block. Current Bird **Common** cards:
 | 5 | Blue Jay | forever |
 | 6 | White-breasted Nuthatch | forever |
 | 7 | Black Vulture | forever |
-| 8 | House Sparrow | block ≥ 110611473 (test) |
-| 9 | Northern Mockingbird | block ≥ 110611473 (test) |
-| 10 | European Starling | block ≥ 110611473 (test) |
-| 11 | European Goldfinch | block ≥ 110611473 (test) |
+| 8 | House Sparrow | block ≥ 112493991 |
+| 9 | Northern Mockingbird | block ≥ 112493991 |
+| 10 | European Starling | block ≥ 112493991 |
+| 11 | European Goldfinch | block ≥ 112493991 |
 
 Every slot — filled or empty — carries the same per-slot weight **within its rarity**
 (e.g. every Common slot is weight 16). Changing one card's window never touches
 other slots, so unrelated past winners are undisturbed.
 
-### Current batch: 2026Q4 (cards #71–#84)
+### Current batch: 2026Q4 (cards #71–#118)
 
-Every card in this batch carries `start_block: 110611473` — the **test placeholder**
-flagged above — and uses the 2026Q4 layout (28 slots). Slots are per-rarity and shared
+Every card in this batch carries `start_block: 112493991` and uses the 2026Q4
+layout (28 slots). Slots are per-rarity and shared
 across classes, so two classes may occupy the same slot number.
 
 | Rarity | 2026Q4 cards (class slot) |
@@ -304,9 +297,11 @@ across classes, so two classes may occupy the same slot number.
 | Legendary | Andean Condor (Bird 2), Black Crowned Crane (Bird 3) |
 | Mythic | Harpy Eagle (Bird 1), Giant Panda (Mammal 1), Northern Bald Ibis (Bird 2) |
 
+> Sample shown — the full 2026Q4 (Retrocene) batch is cards #71–#118.
+
 The 2026Q4 layout raised Legendary from 3 to 4 slots and Mythic from 2 to 3 slots so
 that Legendary slot 3 and Mythic slot 2 became addressable; Common (12), Rare (5), and
-Epic (4) already had room. Update the placeholder block in the `slot_layouts` entry
+Epic (4) already had room. Update the activation block in the `slot_layouts` entry
 **and** in every card's `start_block` together — they must stay in sync.
 
 ### Adding a new species (fills an empty slot)
