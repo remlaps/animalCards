@@ -7,7 +7,7 @@
 Until 2026-11-25 only the block+asset's top burner received a card, and the rule was
 implemented separately in each page script (`search.js`, `collections.js`, `leaderboard.js`),
 each computing "unique top burner" and passing a `tie` flag to the resolver. On 2026-11-25 the
-rule changed to "every burn earns a card; only the unique top burner gets the full card".
+rule changed to "every burn yields a card; only the unique top burner gets the full card".
 
 The CLI (`resolve-card.js`) was not updated, so the site and the CLI produced **different
 awards** for the same block — exactly the drift this ADR exists to prevent.
@@ -26,16 +26,16 @@ The policy is a **game-level knob** in `cards-config.json`:
 "award_mode": "all_burns"   // or "winners_only"
 ```
 
-- `all_burns`    — every burn earns a card; the unique top burner gets the **full** card,
+- `all_burns`    — every burn yields a card; the unique top burner gets the **full** card,
                    everyone else is **downgraded** one rarity tier.
-- `winners_only` — only the top burner(s) earn a card; an exact top tie downgrades them.
+- `winners_only` — only the top burner(s) receive a card; an exact top tie downgrades them.
 
 The resolver's constraint flag was renamed **`tie` → `downgrade`** (it is a downgrade, not
 necessarily a literal tie). All three pages and `resolve-card.js` now call `deriveBurnAwards`,
 so they cannot drift.
 
 ## Consequences
-- One implementation of "who earns what"; external front-ends reuse it for free.
+- One implementation of "who receives what"; external front-ends reuse it for free.
 - `resolveCardForBlock(serial, seed, config, { rarity_min_burn, winning_burn_amount, downgrade })`
   remains the pure per-card resolution primitive; `deriveBurnAwards` decides *who* is resolved.
 - The award policy is configurable per game via `award_mode`.

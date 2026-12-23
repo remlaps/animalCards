@@ -1,6 +1,6 @@
 # Animal Cards — BurnMax Card Distribution
 
-A blockchain-based leaderboard and portfolio search for wildlife cards earned through
+A blockchain-based leaderboard and portfolio search for wildlife cards collected through
 BurnMaxxing. Winners are derived deterministically from block hashes and their
 rewards are resolved to a card defined in `cards-config.json`.
 
@@ -9,7 +9,7 @@ rewards are resolved to a card defined in `cards-config.json`.
 | File | Purpose |
 |------|---------|
 | `index.html` | Landing page |
-| `search.html` / `search.js` | Look up an account's earned cards |
+| `search.html` / `search.js` | Look up an account's collected cards |
 | `leaderboard.html` / `leaderboard.js` | Top burners and the cards they won |
 | `collections.html` / `collections.js` | Account collections — BurnMaxxer streak, rarity sets, and class sets |
 | `blockchain-api.js` | STEEM API wrapper + network methods; delegates card resolution to `card-resolver.js` |
@@ -153,7 +153,7 @@ A generic card now carries a `generic_reason` so the UI can tell the two kinds a
 | `generic_reason` | Meaning |
 |------------------|---------|
 | `unreleased` | A species WILL fill this slot eventually — the card is a placeholder. |
-| `below_minimum` | The burn cleared no rarity's minimum — a species card is NOT on the horizon. Burn more to earn one. |
+| `below_minimum` | The burn cleared no rarity's minimum — a species card is NOT on the horizon. Burn more to collect one. |
 
 ---
 
@@ -337,7 +337,7 @@ narrow an existing window.
 
 #### Male/Female designation (`reproduction`)
 
-Each earned card is labeled **Male** or **Female** from its serial: the block number's
+Each collected card is labeled **Male** or **Female** from its serial: the block number's
 parity decides (odd block → Male, even → Female), ignoring the `.0`/`.1` asset suffix
 (and any non-winner transaction-index suffix on the display serial).
 The optional `reproduction` field on a species card controls this:

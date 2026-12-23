@@ -32,7 +32,7 @@
             .map(slug).filter(Boolean).join('-') + '.png';
     }
 
-    function earnedFilename(card) {
+    function collectedFilename(card) {
         return ['animalcard', card.account, card.cls || card.class, card.species, card.serial]
             .map(slug).filter(Boolean).join('-') + '.png';
     }
@@ -54,13 +54,13 @@
     }
 
     // HTML for a compact "Download PNG" button. opts may override the filename
-    // (opts.filename) or the earned-card context (opts.account/serial/cls).
+    // (opts.filename) or the collected-card context (opts.account/serial/cls).
     function downloadButton(card, opts) {
         opts = opts || {};
         var filename = opts.filename;
         if (!filename) {
-            if (opts.kind === 'earned') {
-                filename = earnedFilename({
+            if (opts.kind === 'collected') {
+                filename = collectedFilename({
                     account: opts.account != null ? opts.account : card.account,
                     cls: opts.cls != null ? opts.cls : (card.cls || card.class),
                     species: card.species,
@@ -321,9 +321,9 @@
             .then(function () { return zip.generateAsync({ type: 'blob', compression: 'DEFLATE' }); })
             .then(function (blob) { downloadBlob(blob, baseName + '.zip'); });
     }
-    // Build an earned card (photo + owner + serial/quantity) from a resolved entry:
+    // Build a collected card (photo + owner + serial/quantity) from a resolved entry:
     // { card, account, serials, timestamp, trx_id }. Mirrors the portfolio search cards.
-    function renderEarnedCard(entry) {
+    function renderCollectedCard(entry) {
         var card = entry.card || {};
         var account = entry.account || '';
         var serials = entry.serials || [];
@@ -374,16 +374,16 @@
         return el;
     }
 
-    // Render earned-card entries into a fixed-width offscreen container (so their
+    // Render collected-card entries into a fixed-width offscreen container (so their
     // images load and lay out correctly), then download them as a single ZIP.
-    function downloadEarnedCards(entries, baseName, onProgress) {
+    function downloadCollectedCards(entries, baseName, onProgress) {
         if (!entries || !entries.length) return Promise.resolve();
         var container = document.createElement('div');
         container.style.position = 'fixed';
         container.style.left = '-100000px';
         container.style.top = '0';
         container.style.width = '300px';
-        entries.forEach(function (entry) { container.appendChild(renderEarnedCard(entry)); });
+        entries.forEach(function (entry) { container.appendChild(renderCollectedCard(entry)); });
         document.body.appendChild(container);
 
         function cleanup() {
@@ -465,13 +465,13 @@
     root.CardExport = {
         slug: slug,
         deckFilename: deckFilename,
-        earnedFilename: earnedFilename,
+        collectedFilename: collectedFilename,
         downloadButton: downloadButton,
         renderDeckCard: renderDeckCard,
-        renderEarnedCard: renderEarnedCard,
+        renderCollectedCard: renderCollectedCard,
         downloadNode: downloadNode,
         downloadAll: downloadAll,
-        downloadEarnedCards: downloadEarnedCards,
+        downloadCollectedCards: downloadCollectedCards,
         ensureImagesLoaded: ensureImagesLoaded,
         captureNode: captureNode,
         init: initDelegation

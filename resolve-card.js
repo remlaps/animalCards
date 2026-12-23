@@ -97,7 +97,7 @@ function slotRangeFor(rarity, slotCounts) {
 }
 
 // Fetch every transfer to `null` in the given block (all burners, any amount).
-// The award policy (who earns a card, who is downgraded) is then applied by the
+// The award policy (who receives a card, who is downgraded) is then applied by the
 // shared engine (card-resolver.js). Paginates the `null` account history
 // newest-first and stops once it passes the target block.
 async function fetchBlockBurns(blockNum) {

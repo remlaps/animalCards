@@ -190,7 +190,7 @@ It becomes a pure display layer.
 - Strip out difficulty dashboard rendering (move it to a separate module in the game repo)
 - Keep only: Steem RPC calls, burn-winner extraction, block fetching
 
-> **Note (2026-11-25):** the **award rule** ("every burn earns a card; the unique top burner
+> **Note (2026-11-25):** the **award rule** ("every burn yields a card; the unique top burner
 > gets the full card, everyone else is downgraded one tier") currently lives in the page
 > scripts. Per [ADR 0002](./decisions/0002-award-rule-in-engine.md) it belongs in the
 > **engine**, so Phase 1 should be extended to lift it out of `search.js` / `collections.js` /

@@ -46,17 +46,17 @@ The protocol is, in one sentence: **a pure function of chain history + config �
   `(serial, seed, config)`.
 
 ### 1.3 Award rule *(implemented 2026-11-25; moved into the engine 2026-11-26)*
-Who earns a card is the game's **award mode**, a top-level `cards-config.json` value:
+Who receives a card is the game's **award mode**, a top-level `cards-config.json` value:
 
 ```jsonc
 "award_mode": "all_burns"   // or "winners_only"
 ```
 
-- **`all_burns`** (animalCards today): every burn (a `transfer` to `null`) earns a card — the
+- **`all_burns`** (animalCards today): every burn (a `transfer` to `null`) yields a card — the
   block+asset's **unique top burner** receives the **full** card, and **every other burn**
   (tied top burners *and* all lower burns) receives the same resolution **downgraded exactly
   one rarity tier** (a Common downgrade yields the permanent generic).
-- **`winners_only`**: only the top burner(s) earn a card; an exact top tie downgrades them.
+- **`winners_only`**: only the top burner(s) receive a card; an exact top tie downgrades them.
 
 Derivation lives in the engine, not the pages:
 

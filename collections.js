@@ -57,7 +57,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const baseName = 'animalCards-' + lastAccount + '-' + slugify(label);
         const orig = btn.textContent;
         btn.disabled = true;
-        CardExport.downloadEarnedCards(owned, baseName, function (done, total) {
+        CardExport.downloadCollectedCards(owned, baseName, function (done, total) {
             btn.textContent = 'Preparing ' + done + '/' + total + '...';
         }).catch(function (err) {
             console.error('animalCards export failed:', err);
@@ -115,9 +115,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         const ownedSerials = lastOwned.ownedSerials;
         const ownedMaleIds = lastOwned.ownedMaleIds;
         const ownedFemaleIds = lastOwned.ownedFemaleIds;
-        const earnedByCardId = lastOwned.earnedByCardId;
+        const collectedByCardId = lastOwned.collectedByCardId;
         const owned = allCardsInSet.filter(c => ownedIds.has(c.card_id));
-        collOwnedMap[label] = owned.map(function (c) { return earnedByCardId.get(c.card_id); }).filter(Boolean);
+        collOwnedMap[label] = owned.map(function (c) { return collectedByCardId.get(c.card_id); }).filter(Boolean);
         const pct = totalCards > 0 ? Math.round(owned.length / totalCards * 100) : 0;
 
         // Total physical cards owned in this set (counting duplicate copies).
@@ -250,7 +250,7 @@ form.addEventListener('submit', async (e) => {
         loadingSpinner.style.display = '';
         loadingStatus.style.display = '';
         loadingProgress.style.display = '';
-        loadingStatus.textContent = 'Scanning blockchain for earned cards...';
+        loadingStatus.textContent = 'Scanning blockchain for collected cards...';
         loadingProgress.textContent = '';
 
         try {
@@ -311,7 +311,7 @@ form.addEventListener('submit', async (e) => {
                 const myBurns = transfersByBlock[blockNum] || [];
                 const found = [];
 
-                // The engine decides who earns a card and who is downgraded, per the
+                // The engine decides who receives a card and who is downgraded, per the
                 // config's award_mode.
                 const awards = CardResolver.deriveBurnAwards(
                     myBurns.map(t => ({ account: account, block: blockNum, asset: t.unit, amount: t.amount, trxId: t.trx_id, trxInBlock: t.trx_in_block })),
@@ -319,7 +319,7 @@ form.addEventListener('submit', async (e) => {
                     burnWinners
                 );
 
-                // Authoritative block timestamp fetched only when this account earned a
+                // Authoritative block timestamp fetched only when this account receives a
                 // *full* card here; otherwise the +3s fallback is used.
                 let blockTimestamp = null;
                 if (awards.some(a => a.isWin)) {
@@ -386,14 +386,14 @@ form.addEventListener('submit', async (e) => {
             const totalCards = Array.from(ownedSerials.values()).reduce((sum, serials) => sum + serials.length, 0);
             const uniqueCards = ownedCardIds.size;
 
-            // Per-card earned info (owner + serials) for the collections download.
-            const earnedByCardId = new Map();
+            // Per-card collected info (owner + serials) for the collections download.
+            const collectedByCardId = new Map();
             for (const m of wonCards) {
                 if (m.status === 'released' && m.card) {
-                    if (!earnedByCardId.has(m.card.card_id)) {
-                        earnedByCardId.set(m.card.card_id, { card: m.card, account: m.account, serials: [], timestamp: m.timestamp, trx_id: m.trx_id });
+                    if (!collectedByCardId.has(m.card.card_id)) {
+                        collectedByCardId.set(m.card.card_id, { card: m.card, account: m.account, serials: [], timestamp: m.timestamp, trx_id: m.trx_id });
                     }
-                    earnedByCardId.get(m.card.card_id).serials.push(m.serial);
+                    collectedByCardId.get(m.card.card_id).serials.push(m.serial);
                 }
             }
 
@@ -460,7 +460,7 @@ form.addEventListener('submit', async (e) => {
 
             // Stash the owned state so the generation switcher can re-render
             // without re-scanning the chain.
-            lastOwned = { ownedCardIds, ownedSerials, ownedMaleIds, ownedFemaleIds, earnedByCardId };
+            lastOwned = { ownedCardIds, ownedSerials, ownedMaleIds, ownedFemaleIds, collectedByCardId };
 
             // Ensure a generation is selected (init may not have finished yet),
             // then render the deck/rarity/class collections for it.
