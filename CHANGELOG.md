@@ -7,7 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Image integrity: each card's `image_url` can now be pinned with a SHA-256
+  `chksum` (digest of the exact image bytes). The site verifies every downloaded
+  or cached image against it, refusing mismatches and evicting stale cache
+  entries; cards without a `chksum` keep the previous unverified behavior. New
+  `chksum-cards.js` tool computes/pins checksums (`--generation <name>` to target
+  a generation, `--check` to re-fetch and verify), and `image-chksum.js` (UMD)
+  exposes the shared `sha256Hex()` / `matches()` used by both the browser loader
+  and the test suite. The 116-card Retrocene set is pinned; Paleocene is left
+  unpinned while its photos are finalized.
+
 ### Changed
+- `blockchain-api.js` now threads `data-chksum` onto card images and delegates
+  checksum matching to `window.ImageChksum`; every page loads `image-chksum.js`
+  before `blockchain-api.js` (API version bumped to v47).
 - Non-winner (loser/tie) cards now show a unique display serial
   `block.asset.trxInBlock` (e.g. `112354000.0.3`) instead of the shared
   `block.asset`; the unique winner keeps `block.asset`. The draw
