@@ -16,6 +16,7 @@ rewards are resolved to a card defined in `cards-config.json`.
 | `card-resolver.js` | **The deterministic card-resolution algorithm** — single source of truth shared by the browser (`blockchain-api.js`) and the `resolve-card.js` CLI |
 | `cards-config.json` | **The card catalogue — the only file you edit to add/change cards** |
 | `validate-cards.js` | Config sanity checker — run `node validate-cards.js` before changing cards |
+| `chksum-cards.js` | Image-integrity tool — pins each card's image `chksum` (SHA-256 of the image bytes). Run `node chksum-cards.js [--generation <name>]` to populate, `--check` to verify |
 | `resolve-card.js` | CLI to verify block/card assignments — run `node resolve-card.js <blockNumber>` |
 | `difficulty.js` | **RABD (rarity-adjusted burn difficulty)** — computes per-rarity minimum burns & cascade thresholds. Shared by the browser (`blockchain-api.js`) and `resolve-card.js` |
 | `style.css` | Shared styling |
@@ -226,6 +227,7 @@ backward, so very old blocks may be slow.
       "start_block": null,   // inclusive; null = active from the beginning
       "end_block": null,     // inclusive; null = active forever
       "image_url": "https://...png",
+      "chksum": "<64-char lowercase hex SHA-256 of the image bytes>",  // pins the displayed image
       "is_generic": true,    // only for the per-class generic placeholder cards
       "generation": "unstable-test",
       "photo_credit": "remlaps"
@@ -251,6 +253,7 @@ this one map — no code changes needed.
 | `start_block` | ⬜ | First awardable block (inclusive). Omit/null = active from the beginning. |
 | `end_block` | ⬜ | Last awardable block (inclusive). Omit/null = active forever. |
 | `image_url` | ✅ | Card image. |
+| `chksum` | ⬜ | SHA-256 (lowercase hex) of the image bytes at `image_url`. Pins the *image* so the hosting URL can change without changing what's displayed. Populate per generation with `node chksum-cards.js --generation <name>`. |
 | `generation` | ✅ | Release batch label (e.g. `gen-1`, `gen-2`). |
 | `photo_credit` | ✅ | Photographer credit. |
 | `is_generic` | only on generic cards | `true` for the per-class placeholder card. |
@@ -326,9 +329,11 @@ Phoebe. Run `node validate-cards.js` to catch overlapping or gapped windows for 
 ### Editing a card's display fields
 
 You may freely change `species`, `image_url`, `generation`, `photo_credit` — these do
-**not** affect determinism. Do **not** change a released card's `card_id`, `class`,
-`rarity`, or `slot` (that remaps what past winning blocks resolve to), and do **not**
-narrow an existing window.
+**not** affect determinism. Because `image_url` is checksum-pinned (see *Image integrity*),
+changing it is safe only while the bytes served still hash to the card's `chksum`; to
+change the actual picture you must update `chksum` too (an intentional act). Do **not**
+change a released card's `card_id`, `class`, `rarity`, or `slot` (that remaps what past
+winning blocks resolve to), and do **not** narrow an existing window.
 
 #### Male/Female designation (`reproduction`)
 
@@ -347,6 +352,30 @@ The optional `reproduction` field on a species card controls this:
 
 Leave the field **out** for the normal case; `"sexed"` is accepted but not required.
 `validate-cards.js` rejects any other value.
+
+### Image integrity (`chksum`)
+
+Each card can pin the **content** of its image with a `chksum`: the SHA-256
+(lowercase hex) of the exact bytes served at `image_url`. The site verifies every
+downloaded or cached image against this value before displaying it, so:
+
+- **The hosting URL can change freely** (move to another host, or re-upload the same
+  file) — the card still renders as long as the bytes match.
+- **The displayed image cannot change** — if different bytes are served at the URL the
+  image is refused (and any stale cache entry is evicted).
+
+Cards without a `chksum` keep the original, unverified behavior. Populate a
+generation's checksums with:
+
+```sh
+node chksum-cards.js                      # Retrocene (default)
+node chksum-cards.js --generation Paleocene
+node chksum-cards.js --check              # re-fetch and verify stored values
+```
+
+The Retrocene set is finalized and pinned; newer generations (e.g. Paleocene) may be
+left unpinned while their photos are still being finalized — `validate-cards.js`
+reports those as an aggregated warning per generation.
 
 ### Generic cards
 
@@ -401,8 +430,11 @@ only append future milestones.
 Run `node validate-cards.js` from the repo root after *any* change to
 `cards-config.json`. It checks that `class_weights` sum to 100, `card_id`s are unique,
 rarities are valid, `slot`s are inside their rarity band, and no two cards share a
-`class + rarity + slot` with overlapping or non-contiguous generation windows. It exits
-non-zero on structural errors, making it easy to drop into CI.
+`class + rarity + slot` with overlapping or non-contiguous generation windows. It also
+validates any image `chksum` values (64-char lowercase hex SHA-256) and that cards
+sharing an `image_url` agree on their checksum, warning (per generation) about cards
+whose image has no `chksum` yet. It exits non-zero on structural errors, making it easy
+to drop into CI.
 
 ## Rules of thumb
 

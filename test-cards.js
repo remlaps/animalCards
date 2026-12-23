@@ -311,6 +311,55 @@ function testGenericCards(cfg) {
     }
 }
 // ---------------------------------------------------------------------------
+// 10) Image checksum (chksum) integrity
+// ---------------------------------------------------------------------------
+function testImageChecksums(cfg) {
+    console.log('\n-- Image checksum integrity --------------------------------');
+    var cards = cfg.cards || [];
+    var CHKSUM_RE = /^[0-9a-f]{64}$/;
+    var chksumByUrl = new Map();
+    var urlConflicts = [];
+    var missingByGen = new Map();
+    var retroMissing = 0;
+    for (const c of cards) {
+        if (c.chksum != null) {
+            test('10-chksum', 'card #' + c.card_id + ' chksum is 64-char lowercase hex', function () {
+                if (typeof c.chksum !== 'string' || !CHKSUM_RE.test(c.chksum)) {
+                    throw new Error('malformed: ' + JSON.stringify(c.chksum));
+                }
+            });
+        }
+        if (c.image_url && c.chksum == null) {
+            var g = c.generation || '(no generation)';
+            missingByGen.set(g, (missingByGen.get(g) || 0) + 1);
+            if (c.generation === 'Retrocene') retroMissing++;
+        }
+        if (c.image_url && c.chksum != null) {
+            var prev = chksumByUrl.get(c.image_url);
+            if (prev && prev.chksum !== c.chksum) {
+                urlConflicts.push('#' + prev.card_id + ' vs #' + c.card_id);
+            } else if (!prev) {
+                chksumByUrl.set(c.image_url, { chksum: c.chksum, card_id: c.card_id });
+            }
+        }
+    }
+    test('10-chksum', 'cards sharing an image_url agree on chksum', function () {
+        if (urlConflicts.length) throw new Error(urlConflicts.join(', '));
+    });
+    // The Retrocene generation is finalized; every Retrocene card with an image
+    // must carry a pinned checksum. Other generations (e.g. Paleocene) may still
+    // be awaiting final photos and are reported only as a warning.
+    test('10-chksum', 'all Retrocene image cards have a chksum', function () {
+        if (retroMissing > 0) throw new Error(retroMissing + ' Retrocene card(s) missing chksum');
+    });
+    if (missingByGen.size) {
+        var parts = [];
+        missingByGen.forEach(function (n, g) { parts.push(g + ': ' + n); });
+        warn('10-chksum', 'cards with image_url but no chksum', parts.join(', '));
+    }
+}
+
+// ---------------------------------------------------------------------------
 // 9) Generation-aware generic fallback
 //    A burn that clears no rarity minimum resolves to the generic for the
 //    block's generation: Retrocene-era -> Retrocene generic (ids 1-4),
@@ -456,6 +505,7 @@ async function main() {
     testGenerationWindows(cfg);
     testGenerations(cfg);
     testGenericCards(cfg);
+    testImageChecksums(cfg);
     testRABD(cfg);
     await testGenericWindow(cfg);
     await runSnapshotTests(cfg, snapshot);

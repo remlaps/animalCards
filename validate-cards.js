@@ -185,6 +185,43 @@ for (const c of cards) {
     }
 }
 
+// 4b. image checksum (chksum) integrity
+// A card may pin the SHA-256 of its image bytes (`chksum`, lowercase 64-char
+// hex) so the hosting URL can change without the displayed image changing.
+// Malformed values are errors; a missing checksum is a single aggregated
+// warning (generations whose photos are still being finalized are not
+// blocked). Cards that share an image_url must agree on the checksum.
+const CHKSUM_RE = /^[0-9a-f]{64}$/;
+const chksumByUrl = new Map();
+const missingChksumByGen = new Map();
+for (const c of cards) {
+    if (c.chksum != null) {
+        if (typeof c.chksum !== 'string' || !CHKSUM_RE.test(c.chksum)) {
+            errors.push(`Card #${c.card_id} (${c.species}) has malformed chksum (expected 64-char lowercase hex SHA-256).`);
+        }
+    }
+    if (c.image_url && c.chksum == null) {
+        const g = c.generation || '(no generation)';
+        missingChksumByGen.set(g, (missingChksumByGen.get(g) || 0) + 1);
+    }
+    if (c.image_url && c.chksum != null) {
+        const prev = chksumByUrl.get(c.image_url);
+        if (prev && prev.chksum !== c.chksum) {
+            errors.push(`Cards #${prev.card_id} and #${c.card_id} share image_url but have different chksum values.`);
+        } else if (!prev) {
+            chksumByUrl.set(c.image_url, { chksum: c.chksum, card_id: c.card_id });
+        }
+    }
+}
+if (missingChksumByGen.size) {
+    const parts = [];
+    for (const [g, n] of missingChksumByGen) parts.push(`${g}: ${n}`);
+    warnings.push(
+        `Cards with an image_url but no chksum (${parts.join(', ')}). ` +
+        'Run `node chksum-cards.js --generation <name>` to populate a generation.'
+    );
+}
+
 // 5. window overlap / contiguity per (class, rarity, slot)
 const bySlot = new Map();
 for (const c of cards) {

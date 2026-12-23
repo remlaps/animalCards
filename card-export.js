@@ -337,8 +337,9 @@
 
         var species = escapeHtml(card.species || 'Card');
         var initial = (String(card.species || '?').charAt(0) || '?').toUpperCase();
+        var chksumAttr = card.chksum ? ' data-chksum="' + escapeHtml(card.chksum) + '"' : '';
         var imgTag = card.image_url
-            ? '<img data-src="' + escapeHtml(card.image_url) + '" alt="' + species +
+            ? '<img data-src="' + escapeHtml(card.image_url) + '"' + chksumAttr + ' alt="' + species +
               '" class="card-image" decoding="async" referrerpolicy="no-referrer">'
             : '';
         var badge = count > 1 ? '<span class="card-count-badge">&times;' + count + '</span>' : '';
@@ -404,8 +405,9 @@
 
         var species = escapeHtml(card.species || 'Card');
         var initial = (String(card.species || '?').charAt(0) || '?').toUpperCase();
+        var chksumAttr = card.chksum ? ' data-chksum="' + escapeHtml(card.chksum) + '"' : '';
         var imgTag = card.image_url
-            ? '<img data-src="' + escapeHtml(card.image_url) + '" alt="' + species +
+            ? '<img data-src="' + escapeHtml(card.image_url) + '"' + chksumAttr + ' alt="' + species +
               '" class="card-image" decoding="async" referrerpolicy="no-referrer">'
             : '';
         var attribution = card.is_generic

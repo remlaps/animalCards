@@ -60,6 +60,7 @@
       "class": "Bird",
       "rarity": "Generic",
       "image_url": "https://i.postimg.cc/T1Pp87nX/Red-tailed-Hawk-Northern-Mockingbird.png",
+      "chksum": "0e47b31fca3c796a179cf95b5f8613d69632b9dd06e8aab19f1ea79b388a77b4",
       "is_generic": true,
       "generation": "Retrocene",
       "photo_credit": "remlaps"
@@ -70,6 +71,7 @@
       "class": "Fish, Mollusk & Crustacean",
       "rarity": "Generic",
       "image_url": "https://i.postimg.cc/Njz4HVzq/Generic-Fish-Mollusk-and-Crustacean.png",
+      "chksum": "d4c0d837140ebb7ccef2188717d3af073cafe8329a62d78d2987b148a1b2e45d",
       "is_generic": true,
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#268310437)"
@@ -79,6 +81,7 @@
       "class": "Mammal",
       "rarity": "Generic",
       "image_url": "https://i.postimg.cc/cLfdPyG4/Generic-Mammal.png",
+      "chksum": "82efcdb34c6d4182abbf5871b2ff825634f0d817b73c85c09882dbbf8f52bebb",
       "is_generic": true,
       "generation": "Retrocene",
       "photo_credit": "Gemini"
@@ -89,6 +92,7 @@
       "class": "Reptile & Amphibian",
       "rarity": "Generic",
       "image_url": "https://i.postimg.cc/c172qxr9/Generic-Reptile-and-Amphibian.png",
+      "chksum": "605a3810331d93658fd01843d05aee343818178874dd8bf8219312e31eb6ae97",
       "is_generic": true,
       "generation": "Retrocene",
       "photo_credit": "Gemini"
@@ -100,6 +104,7 @@
       "rarity": "Common",
       "slot": 0,
       "image_url": "https://i.postimg.cc/pLqBN7wc/Turkey-Vulture.png",
+      "chksum": "8dbf91f133ae6b436e14950851edc4ccde12ea100931e373170d5e921fc9eb93",
       "generation": "Retrocene",
       "photo_credit": "remlaps"
     },
@@ -110,6 +115,7 @@
       "rarity": "Common",
       "slot": 1,
       "image_url": "https://i.postimg.cc/5tFd6wS4/American-Robin.png",
+      "chksum": "88b006dfa664cb96b4ed5c3fcda002d6eb5d4b564aff9b07fe2675d5344aa31d",
       "generation": "Retrocene",
       "photo_credit": "remlaps"
     },
@@ -120,6 +126,7 @@
       "rarity": "Legendary",
       "slot": 0,
       "image_url": "https://i.postimg.cc/TYvmpyp0/Bald-Eagle.png",
+      "chksum": "576111901d9ff209028123da9f5334493393b7b066b9e8fb57a424930b736312",
       "generation": "Retrocene",
       "photo_credit": "remlaps"
     },
@@ -130,6 +137,7 @@
       "rarity": "Rare",
       "slot": 0,
       "image_url": "https://i.postimg.cc/50fT4982/Common-Grackle.png",
+      "chksum": "4901d91a956ae9895259f46a7ea4ac4cc0f750daf51a85549d04698d79c16735",
       "generation": "Retrocene",
       "photo_credit": "remlaps"
     },
@@ -140,6 +148,7 @@
       "rarity": "Common",
       "slot": 2,
       "image_url": "https://i.postimg.cc/qvQBvpL5/Red-Tailed-Hawk.png",
+      "chksum": "35d07e40e70022917ad86e08e9547a0f9ce41456af69f5a4ff729fdded7fd13a",
       "generation": "Retrocene",
       "photo_credit": "remlaps"
     },
@@ -150,6 +159,7 @@
       "rarity": "Common",
       "slot": 3,
       "image_url": "https://i.postimg.cc/zfy6hy3B/Gray-Catbird.png",
+      "chksum": "c0f5be90195c615058691283ef1b435e8d17445b40271d43b15efff4cb2ed988",
       "generation": "Retrocene",
       "photo_credit": "remlaps"
     },
@@ -160,6 +170,7 @@
       "rarity": "Mythic",
       "slot": 0,
       "image_url": "https://i.postimg.cc/15j31qxP/California-Condor.png",
+      "chksum": "63b08b9d1d3d166eb8d3d22c2ab2b7d762bdb263f7bd98fa4216ba8ba3deca66",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#266653255)"
     },
@@ -170,6 +181,7 @@
       "rarity": "Common",
       "slot": 4,
       "image_url": "https://i.postimg.cc/bwjdL65f/Northern-Cardinal.png",
+      "chksum": "0ceb5507691bbe8185c6b4a7cb6b0d512d2aee2a7b35b8ba29f6e1d4dca7110b",
       "generation": "Retrocene",
       "photo_credit": "remlaps"
     },
@@ -180,6 +192,7 @@
       "rarity": "Common",
       "slot": 5,
       "image_url": "https://i.postimg.cc/GpT3vVFW/Blue-Jay.png",
+      "chksum": "778e5cf387c50a195690a2e1b1e068bb6e60732fb2114101a1d1f0e4f4978fe8",
       "generation": "Retrocene",
       "photo_credit": "remlaps"
     },
@@ -190,6 +203,7 @@
       "rarity": "Common",
       "slot": 6,
       "image_url": "https://i.postimg.cc/9Xnxnkyj/White-breasted-Nuthatch.png",
+      "chksum": "dffc27ec341461de113d941f4e6feeeef800ab2c903f8ec63fda37d4d424fdca",
       "generation": "Retrocene",
       "photo_credit": "remlaps"
     },
@@ -200,6 +214,7 @@
       "rarity": "Common",
       "slot": 7,
       "image_url": "https://i.postimg.cc/TYWpVyRL/Black-Vulture.png",
+      "chksum": "cc751440c442d3a99a5a48bb887abc97c614564ad91b9a1d487ad61d99e985c2",
       "generation": "Retrocene",
       "photo_credit": "remlaps"
     },
@@ -210,6 +225,7 @@
       "rarity": "Common",
       "slot": 0,
       "image_url": "https://i.postimg.cc/Qdb1dtVn/European-Rabbits-(Domestic).png",
+      "chksum": "1703c8c60182178d23543671eb1bf07cc08a80aac7893c0462541b27dbe483ee",
       "generation": "Retrocene",
       "photo_credit": "pennsif"
     },
@@ -220,6 +236,7 @@
       "rarity": "Common",
       "slot": 1,
       "image_url": "https://i.postimg.cc/sgd8Ynj6/White-tailed-Deer.png",
+      "chksum": "c345c7099057ce5b59c611699db6301dce61db19033e94b395c6c2e738a29048",
       "generation": "Retrocene",
       "photo_credit": "remlaps"
     },
@@ -230,6 +247,7 @@
       "rarity": "Common",
       "slot": 2,
       "image_url": "https://i.postimg.cc/DZpCN6qk/American-Red-Squirrel.png",
+      "chksum": "d260cf34916daee30fb12047f4a3af87085134f0256980bfd0db53ef098724bd",
       "generation": "Retrocene",
       "photo_credit": "remlaps"
     },
@@ -240,6 +258,7 @@
       "rarity": "Rare",
       "slot": 1,
       "image_url": "https://i.postimg.cc/gkLYNBvV/American-Goldfinch.png",
+      "chksum": "d0c0396836d8587fd7497bc7f2d544ccc12502aacb00d2635f36d57c86e7c827",
       "generation": "Retrocene",
       "photo_credit": "remlaps"
     },
@@ -250,6 +269,7 @@
       "rarity": "Rare",
       "slot": 0,
       "image_url": "https://i.postimg.cc/RCp9M0pP/Eastern-Box-Turtle.png",
+      "chksum": "c84308deace4934fb0973a17021e1d1366bbfced45e81c4abb6007ab3de57bba",
       "generation": "Retrocene",
       "photo_credit": "remlaps"
     },
@@ -260,6 +280,7 @@
       "rarity": "Common",
       "slot": 3,
       "image_url": "https://i.postimg.cc/NF1Yp8YD/Eastern-Cottontail.png",
+      "chksum": "17984678ca4c3c06904dab680bf818357770aa091a198cc82037e5279e801999",
       "generation": "Retrocene",
       "photo_credit": "remlaps"
     },
@@ -270,6 +291,7 @@
       "rarity": "Legendary",
       "slot": 0,
       "image_url": "https://i.postimg.cc/NjYXBbz4/Amur-Leopard.png",
+      "chksum": "0edd7c55354ddc1b82f2c2771a239a85818979463fbf4e596f5f88f349662960",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#182303394)"
     }, 
@@ -280,6 +302,7 @@
       "rarity": "Mythic",
       "slot": 0,
       "image_url": "https://i.postimg.cc/7ZtqcxG5/Mountain-Gorilla.png",
+      "chksum": "412b5564aeba769e50ab71cdeb3680c6cc6e5083388e55b9dd8ca5216694ecbf",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#194809806)"
     },
@@ -290,6 +313,7 @@
       "rarity": "Common",
       "slot": 4,
       "image_url": "https://i.postimg.cc/sg9PzN93/Common-Dolphin.png",
+      "chksum": "c7ca562c2cc4bb3059fa9ce89ec81cbb405144442651feb07d59def5f7b81aa9",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#389940689)"
     }, 
@@ -300,6 +324,7 @@
       "rarity": "Rare",
       "slot": 0,
       "image_url": "https://i.postimg.cc/PJxVvky4/Humpback-Whale.png",
+      "chksum": "ee7ec7e33162ad0aea68a1a25a0604443acf2fa29df8d38e398e39d4681de85e",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#377069835)"
     },
@@ -310,6 +335,7 @@
       "rarity": "Rare",
       "slot": 2,
       "image_url": "https://i.postimg.cc/vmz0Q3WY/Greylag-Goose.png",
+      "chksum": "d2615cce20c75925a7a5840b6d2816c03cb199903f25878c390c5d9e924feccd",
       "generation": "Retrocene",
       "photo_credit": "pennsif"
     },
@@ -321,6 +347,7 @@
       "rarity": "Legendary",
       "slot": 0,
       "image_url": "https://i.postimg.cc/zvJspy8n/Atlantic-Goliath-Grouper.png",
+      "chksum": "4d71bba7d60d800b8bca1d552a1d7fc0d2cdb179f4bd5a1c341b80f13c671bce",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#87945603)"
     },
@@ -331,6 +358,7 @@
       "rarity": "Epic",
       "slot": 0,
       "image_url": "https://i.postimg.cc/9Qn7ykyK/Orca.png",
+      "chksum": "ff2427a0db40b5dc24b0520dc76dfcc82504989bc27f5381250a48a5b0ad8e29",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#163442613)"
     },
@@ -341,6 +369,7 @@
       "rarity": "Legendary",
       "slot": 1,
       "image_url": "https://i.postimg.cc/DZHhgqxy/Great-White-Shark.png",
+      "chksum": "446204a3f1ef77b20e8a490936e371f9c48cf335b8b6af6e0364c11a37f61f0a",
       "generation": "Retrocene",
       "photo_credit": "CC0 rawpixel (#12014772)"
     },
@@ -351,6 +380,7 @@
       "rarity": "Common",
       "slot": 0,
       "image_url": "https://i.postimg.cc/d1r7Gt97/Great_Barracuda.png",
+      "chksum": "11b2de98193de6afa58f42b298f7dd89517f420174a895307ed20e29249a4899",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#249985346)"
     },
@@ -361,6 +391,7 @@
       "rarity": "Mythic",
       "slot": 0,
       "image_url": "https://i.postimg.cc/8PtK9qR4/Scalloped-Hammerhead.jpg",
+      "chksum": "1f9209b25bfb8ea72b8668f243c06d83cb83565653a8335db1a338bec34840b2",
       "generation": "Retrocene",
       "photo_credit": "NOAA"
     },
@@ -371,6 +402,7 @@
       "rarity": "Mythic",
       "slot": 0,
       "image_url": "https://i.postimg.cc/5yKTMGhZ/Galapagos-Land-Iguana.gif",
+      "chksum": "7be465f1876c21922a4bb6a41c5cba4fa329b976131695ec3436b622a5570aea",
       "generation": "Retrocene",
       "photo_credit": "Public Domain by Fran Hogan"
     },
@@ -381,6 +413,7 @@
       "rarity": "Legendary",
       "slot": 1,
       "image_url": "https://i.postimg.cc/7ZzBhf8v/Bearded-Vulture.png",
+      "chksum": "babc3dc81b09ed6f4f1a9d80e889e15426ad72a93ed51b696e097b9657462523",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#379971689)"
     },
@@ -391,6 +424,7 @@
       "rarity": "Legendary",
       "slot": 1,
       "image_url": "https://i.postimg.cc/wMsWNvyt/Wisent-(European-Bison).png",
+      "chksum": "49d1490fbde6e377e1c375245ca1a2df8879917338ba580ff2777fc899643c57",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#5229399)"
     },
@@ -401,6 +435,7 @@
       "rarity": "Legendary",
       "slot": 0,
       "image_url": "https://i.postimg.cc/W16srpgy/Meadow-Viper.png",
+      "chksum": "9e7da459f68384f2953ceb504a3d227748a176cb74acc6ad21d70edabaa8677b",
       "generation": "Retrocene",
       "photo_credit": "CC0 animalia.bio"
     },
@@ -411,6 +446,7 @@
       "rarity": "Legendary",
       "slot": 1,
       "image_url": "https://i.postimg.cc/0NVZH4LS/Mallorcan-Midwife-Toad.png",
+      "chksum": "af217146fe86e270d29cc4930219eae5e109fd8d871bc6e4826d3e0484b59c87",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#9740822)"
     },
@@ -421,6 +457,7 @@
       "rarity": "Rare",
       "slot": 1,
       "image_url": "https://i.postimg.cc/1zZkSTWY/Polar-Bear.png",
+      "chksum": "9e1ce721f0bb5d345f6fef60860ad9179d593e74d7a72a68eb04362682d0fc08",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#177564977)"
     },
@@ -431,6 +468,7 @@
       "rarity": "Epic",
       "slot": 1,
       "image_url": "https://i.postimg.cc/QMw0sWxk/Grey-headed-Flying-Fox.png",
+      "chksum": "65258bd1feb97c4106cb7d9bf6be497b289aaf129a0ca812f17f694211a1af27",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#376248208)"
     },
@@ -441,6 +479,7 @@
       "rarity": "Rare",
       "slot": 2,
       "image_url": "https://i.postimg.cc/XqRbCv8V/Raccoon-Dog.png",
+      "chksum": "eb030641035377f9884b93bad3e56083faf9334985359cbf9fadf2b87811883f",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#396024773)"
     },
@@ -451,6 +490,7 @@
       "rarity": "Epic",
       "slot": 0,
       "image_url": "https://i.postimg.cc/ZnXvCsL3/Emperor-Penguin.png",
+      "chksum": "11c6a5a9b957a737a54593cd60ca9aad0034ca541a8b7a3082fd878f0712e626",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#250381532)"
     },
@@ -461,6 +501,7 @@
       "rarity": "Epic",
       "slot": 1,
       "image_url": "https://i.postimg.cc/rwMxW3kj/Shoebill.png",
+      "chksum": "367bd44e26fda107c9d7b42834a0a432e93e26daf5938311aad50b3910f7962e",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#198111360)"
     },
@@ -471,6 +512,7 @@
       "rarity": "Epic",
       "slot": 0,
       "image_url": "https://i.postimg.cc/J4gSz3Cs/Mimic-Octopus.png",
+      "chksum": "7f2e5684bfb9225124f4b3bcdc014333ac58438d31ec0cc6e465980aeebcaad7",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#343280010)"
     },
@@ -481,6 +523,7 @@
       "rarity": "Epic",
       "slot": 1,
       "image_url": "https://i.postimg.cc/kXxhq0sw/White-spotted-Eagle-Ray.png",
+      "chksum": "eb8b323c6fb52de43e78b7ef3a12a7f3d26981fcae294006b9b9f2fa2b42f610",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#335803913)"
     },
@@ -491,6 +534,7 @@
       "rarity": "Epic",
       "slot": 0,
       "image_url": "https://i.postimg.cc/DyMmfNz5/Saltwater-Crocodile.png",
+      "chksum": "d3aae1b8d44218855b50b0e6b6dccfbc4948424c79602f117ab203de1b2b760b",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#144650115)"
     },
@@ -501,6 +545,7 @@
       "rarity": "Epic",
       "slot": 1,
       "image_url": "https://i.postimg.cc/3RmbNz7D/Komodo-Dragon.png",
+      "chksum": "844cc3c7e11a7f2c93a6051d0e85e504518eb442b462a2d97e68c3c47e51ca34",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#244517846)"
     },
@@ -511,6 +556,7 @@
       "rarity": "Rare",
       "slot": 0,
       "image_url": "https://i.postimg.cc/BQgNXwQ9/Spiny-Seahorse.png",
+      "chksum": "542012fb2360692ed68f5edcbe6595389c4ef6b9e641a025e6aa26e687045d9a",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#334469779)"
     },
@@ -521,6 +567,7 @@
       "rarity": "Rare",
       "slot": 1,
       "image_url": "https://i.postimg.cc/44FxsXph/Longnose_Filefish.png",
+      "chksum": "835f9f2dadc9dc85d18797e4216908667ef6a7cb9b7f1ed1c700cc4ecb5ae671",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#298091631)"
     },
@@ -531,6 +578,7 @@
       "rarity": "Common",
       "slot": 3,
       "image_url": "https://i.postimg.cc/DZ6d8Snt/Chevron-Butterflyfish.png",
+      "chksum": "0dc5a4818dec62f3c5e11837b99641c1367fde2c31eab3eefef26d05e0b5ecf0",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#269596249)"
     },
@@ -541,6 +589,7 @@
       "rarity": "Rare",
       "slot": 1,
       "image_url": "https://i.postimg.cc/5NWgnQtM/Hong-Kong-Warty-Newt.png",
+      "chksum": "785539be22fda4bebae23c76dbe3fb2681eab1fe3eca2c4aeaba3c6dc9a7d9a0",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#207898256)"
     },
@@ -551,6 +600,7 @@
       "rarity": "Rare",
       "slot": 2,
       "image_url": "https://i.postimg.cc/VNg2cBdJ/Timber-Rattlesnake.png",
+      "chksum": "2b550a222423868d1b80ce7a4d708cade0fe7ec3a5cff6756a807626b5d71355",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#371066406)"
     },
@@ -562,6 +612,7 @@
       "rarity": "Common",
       "slot": 1,
       "image_url": "https://i.postimg.cc/5yGN5mNC/Indian-Longnose-Parrotfish.png",
+      "chksum": "992013a5e8e962a94e2a1ca0a1f9948211c739c9f34132cf5f56adad34a8a2e0",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#397377955)"
     },
@@ -573,6 +624,7 @@
       "rarity": "Common",
       "slot": 2,
       "image_url": "https://i.postimg.cc/8kyqK5dw/Mahsena-Emperor.png",
+      "chksum": "a70a645330642856eae9edb2d96691b8db72a3b5a34ed7f7a391ab2d7d28f38c",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#397372781)"
     },
@@ -583,6 +635,7 @@
       "rarity": "Rare",
       "slot": 2,
       "image_url": "https://i.postimg.cc/fbfwJs4N/Atlantic-Bluefin-Tuna.png",
+      "chksum": "8a5ee2f94edfd93c46467dc6a2629340d7ae1b32ee7f9efe549efd1c0091b486",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#35422206)"
     },
@@ -593,6 +646,7 @@
       "rarity": "Common",
       "slot": 0,
       "image_url": "https://i.postimg.cc/Y2WWP0Zy/Spotted-Salamander.png",
+      "chksum": "aa9db3e4bc2d791a9fbd6e29cec3b4190f9ed84df1970e5f55880584d52d2f2b",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#264146445)"
     },
@@ -603,6 +657,7 @@
       "rarity": "Common",
       "slot": 1,
       "image_url": "https://i.postimg.cc/k4F3TvJb/Indus-Valley-Bullfrog.png",
+      "chksum": "e9826f72eac6cc8eebff37059a73ec7e9768cfc4f64d9d9fa1eb411699c2c266",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#379028516)"
     },
@@ -613,6 +668,7 @@
       "rarity": "Common",
       "slot": 2,
       "image_url": "https://i.postimg.cc/qMzzdyVx/Flathead-Leaf-toed-Gecko.png",
+      "chksum": "151de032ab41dc66359277b3a9b5facfecd6e94c4f0961eb9c510009ef5d37f9",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#10614065)"
     },
@@ -623,6 +679,7 @@
       "rarity": "Common",
       "slot": 3,
       "image_url": "https://i.postimg.cc/Dy9sjBJB/Leopard-Tortoise.png",
+      "chksum": "06756ac89ee86b008762444d3fb120023e5499a34988e48eeb13c10d00ea64fe",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#9880084)"
     },
@@ -633,6 +690,7 @@
       "rarity": "Common",
       "slot": 4,
       "image_url": "https://i.postimg.cc/0NFF4gv6/Yellow-headed-Poison-Dart-Frog.png",
+      "chksum": "34df91a4db78d1e4ad1dffdbcb7ffc1c0bb7622b31755d4e5c79d07fe6b11966",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#335881330)"
     },
@@ -643,6 +701,7 @@
       "rarity": "Common",
       "slot": 4,
       "image_url": "https://i.postimg.cc/28nWbnyF/Blue-Land-Crab.png",
+      "chksum": "5754a75b3b49d3ccd649abf17522ea8b26907b39c568e8841cea498d941dda9c",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#61855021)"
     },
@@ -653,6 +712,7 @@
       "rarity": "Common",
       "slot": 5,
       "image_url": "https://i.postimg.cc/HWZkNsxw/Balkan-Italic-Minnow.png",
+      "chksum": "0ed829e8040b417bfb40eb92db356dd022c1cae8442da9e902acf7842e22a584",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#286798565)"
     },
@@ -663,6 +723,7 @@
       "rarity": "Common",
       "slot": 6,
       "image_url": "https://i.postimg.cc/WbYStr4J/European-Lobster.png",
+      "chksum": "e7d76bd28b43d6f937cdc7839558080315da383c046aa3146043ee743ed974fd",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#314764047)"
     },
@@ -673,6 +734,7 @@
       "rarity": "Common",
       "slot": 5,
       "image_url": "https://i.postimg.cc/mkJwpfJN/Western-White-bearded-Wildebeest.png",
+      "chksum": "30f2ecc50d3e6b3faefa2b194406cc2268adefdd3bb05cc77e25ee087bd3ebb0",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#8679061)"
     },
@@ -683,6 +745,7 @@
       "rarity": "Common",
       "slot": 7,
       "image_url": "https://i.postimg.cc/yY9f9hb3/Hawaiian-Convict-Surgeonfish.png",
+      "chksum": "bd3fd9bb09f6503c28768efef06a3089ac4e59b0085a35f6dbbaffa5f20bb665",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#104052253)"
     },
@@ -693,6 +756,7 @@
       "rarity": "Common",
       "slot": 5,
       "image_url": "https://i.postimg.cc/qBbZcMw9/Green-Iguana.png",
+      "chksum": "64639abddc43b27e1f9bac3be10ae2254f87349709555085fa79d36c72cefc17",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#105728733)"
     },
@@ -703,6 +767,7 @@
       "rarity": "Common",
       "slot": 6,
       "image_url": "https://i.postimg.cc/3w0NFW7z/Virginia-Opossum.png",
+      "chksum": "3120c2cad8f295362f74c6c71711cb1d6522a0159a76bdadf968188cc041eac7",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#67819246)"
     },
@@ -713,6 +778,7 @@
       "rarity": "Common",
       "slot": 7,
       "image_url": "https://i.postimg.cc/yYWHZtVV/South-American-Fur-Seal.png",
+      "chksum": "a627c8d3a29d99e66427c434fd58362ddb6dc9a974203d486605c31f35a01379",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#61796675)"
     },
@@ -723,6 +789,7 @@
       "rarity": "Common",
       "slot": 6,
       "image_url": "https://i.postimg.cc/rpyXqPZJ/European-Toad.png",
+      "chksum": "2300d2237316f108c95b11765e12f69f305c737aaea60956827dcac1661ca777",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#197958738)"
     },
@@ -733,6 +800,7 @@
       "rarity": "Common",
       "slot": 7,
       "image_url": "https://i.postimg.cc/yYKfqSb5/Manu-Poison-Frog.png",
+      "chksum": "8093f0b57cfdfc80cb20a5d08bfb7904e834202adf3bd9394096e42b5b18c2a9",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#120896894)"
     },
@@ -743,6 +811,7 @@
       "rarity": "Mythic",
       "slot": 1,
       "image_url": "https://i.postimg.cc/bw4bvdXc/Harpy-Eagle.png",
+      "chksum": "aa9aa0c99b5ab84920539adbbab185ae9ed1ee3a66eb6ada036c804227d765df",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#83817359)",
       "start_block": 112493991
@@ -754,6 +823,7 @@
       "rarity": "Mythic",
       "slot": 2,
       "image_url": "https://i.postimg.cc/x1sQGbf4/Northern-Bald-Ibis.png",
+      "chksum": "4c15b2d992f8d3d4cb70eccbee66d8a844b8e0499e8a60ea9ae46c5dd515c7eb",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#67298343)",
       "start_block": 112493991
@@ -765,6 +835,7 @@
       "rarity": "Rare",
       "slot": 3,
       "image_url": "https://i.postimg.cc/tR1qNsbs/Grizzly_Bear.png",
+      "chksum": "6a3eda4600f0612a62db87d3f84e2baf70be709cddcabaeb7c541db0637b6a10",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#377524389)",
       "start_block": 112493991
@@ -776,6 +847,7 @@
       "rarity": "Mythic",
       "slot": 1,
       "image_url": "https://i.postimg.cc/Kjs3Vwzn/Giant-Panda.png",
+      "chksum": "802d8f4e02db513621f7455b73645fd384fd8aa8f0aedc4f42430003f2b70426",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#199176824)",
       "start_block": 112493991
@@ -787,6 +859,7 @@
       "rarity": "Common",
       "slot": 8,
       "image_url": "https://i.postimg.cc/15j7J1f2/House-Sparrow.png",
+      "chksum": "69a05ff777426eb7adaf567f49d8d77fac567b0b3fa179cae4348122a31a9671",
       "generation": "Retrocene",
       "photo_credit": "remlaps",
       "start_block": 112493991
@@ -798,6 +871,7 @@
       "rarity": "Common",
       "slot": 9,
       "image_url": "https://i.postimg.cc/sxB72qsK/Northern-Mockingbird.png",
+      "chksum": "0eaf36126a0e026cc40dbc6365f1be07f9cbd506f15e334813c615cb372f24af",
       "generation": "Retrocene",
       "photo_credit": "remlaps",
       "start_block": 112493991
@@ -809,6 +883,7 @@
       "rarity": "Common",
       "slot": 10,
       "image_url": "https://i.postimg.cc/t4z580Tn/European-Starling.png",
+      "chksum": "d38298e9f564f765a26612b0f54e697c010a9cfdc5d1893c3dd2e4fbd7c6d716",
       "generation": "Retrocene",
       "photo_credit": "remlaps",
       "start_block": 112493991
@@ -820,6 +895,7 @@
       "rarity": "Common",
       "slot": 11,
       "image_url": "https://i.postimg.cc/jq1W92KD/European-Goldfinch.png",
+      "chksum": "d1b890d083ac24ef3966cc9e5a1f88871d911468c212e431ee9409e4aff781be",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#329471410)",
       "start_block": 112493991
@@ -831,6 +907,7 @@
       "rarity": "Rare",
       "slot": 3,
       "image_url": "https://i.postimg.cc/wMBs8R4r/European-Turtle-Dove.png",
+      "chksum": "e4435daa2d5506e58c1dc9c9efa6f807c285936c9a2376d7fc24e221e6cf2b28",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#162716302)",
       "start_block": 112493991
@@ -842,6 +919,7 @@
       "rarity": "Epic",
       "slot": 2,
       "image_url": "https://i.postimg.cc/bv7hf76F/Chilean-Flamingo.png",
+      "chksum": "d9eb33bfeaa950ab2de5afb76476f3de8b618152494936ab3cfef62e6ccbfcb5",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#305515629)",
       "start_block": 112493991
@@ -853,6 +931,7 @@
       "rarity": "Legendary",
       "slot": 2,
       "image_url": "https://i.postimg.cc/mZcmHcgv/Andean-Condor.png",
+      "chksum": "5be2dc9b8eb3b0ecfce46f09b613b3997bd18e461727c32ea448b3c84f0201c6",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#332169450)",
       "start_block": 112493991
@@ -864,6 +943,7 @@
       "rarity": "Legendary",
       "slot": 3,
       "image_url": "https://i.postimg.cc/Gm9tL1QX/Black-Crowned-Crane.png",
+      "chksum": "012a8814b2300a269c0ebdfa5c9925c3ced096b981e0367628f6f58e34b4dae1",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#204246294)",
       "start_block": 112493991
@@ -875,6 +955,7 @@
       "rarity": "Epic",
       "slot": 3,
       "image_url": "https://i.postimg.cc/YSpXGbv0/Atlantic-Puffin.png",
+      "chksum": "d8c4cb839bbc7bce2cd834774a34999e3e1ece4fd10dabe236acaa85551a1164",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#381000455)",
       "start_block": 112493991
@@ -886,6 +967,7 @@
       "rarity": "Rare",
       "slot": 4,
       "image_url": "https://i.postimg.cc/Wb1gkC8t/European-Roller.png",
+      "chksum": "ea50bd889edc444ef8bef578eb644282058aeed8888ae4efbcf31bc33d7eedec",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#78254768)",
       "start_block": 112493991
@@ -897,6 +979,7 @@
       "rarity": "Common",
       "slot": 8,
       "image_url": "https://i.postimg.cc/90V9fxvM/Common-Carp.png",
+      "chksum": "75dab9f485d5ac924d09104b363a988f52f0ac24a6db25d4596beba619c4bb23",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#126515455)",
       "start_block": 112493991
@@ -908,6 +991,7 @@
       "rarity": "Common",
       "slot": 9,
       "image_url": "https://i.postimg.cc/g2M1qQDN/Saddled-Seabream.png",
+      "chksum": "2902817d712779dda59c1b1f74539db0e55d4986899c3939f788b8fc5afd51f9",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#330109457)",
       "start_block": 112493991
@@ -919,6 +1003,7 @@
       "rarity": "Rare",
       "slot": 3,
       "image_url": "https://i.postimg.cc/ZnRNGw2L/European-Seabass.png",
+      "chksum": "d04b27dc105af7342653e10452270a5da8e4ca454c1d3148c8d1ce803674e9f9",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#321182659)",
       "start_block": 112493991
@@ -930,6 +1015,7 @@
       "rarity": "Epic",
       "slot": 2,
       "image_url": "https://i.postimg.cc/nhv1YPJc/Brown-Trout.png",
+      "chksum": "60bcf3debe268156c519266459425aeb9b1e3deedc0f34512bcfdfb8f5682f78",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#235538863)",
       "start_block": 112493991
@@ -941,6 +1027,7 @@
       "rarity": "Legendary",
       "slot": 2,
       "image_url": "https://i.postimg.cc/QMQyv8WX/Short-snouted-Seahorse.png",
+      "chksum": "67d1dd9cecdb0f0cdf35d43b0b76f9e4f043f1f03cb1259e82666aa1a11f56b6",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#307620202)",
       "start_block": 112493991
@@ -952,6 +1039,7 @@
       "rarity": "Rare",
       "slot": 4,
       "image_url": "https://i.postimg.cc/XJDmk2C9/European-Spiny-Lobster.png",
+      "chksum": "11511bf8f64581e3227359c6c609d1b861aaf44a31e0241f39717c38ba743d14",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#398566072)",
       "start_block": 112493991
@@ -964,6 +1052,7 @@
       "rarity": "Mythic",
       "slot": 1,
       "image_url": "https://i.postimg.cc/s2BTR5H5/Nassau-Grouper.png",
+      "chksum": "236694c7304a9219d970fe7f36d1fe46777648496ceabdc75210ba7d9fcac8a2",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#374732175)",
       "start_block": 112493991
@@ -976,6 +1065,7 @@
       "rarity": "Mythic",
       "slot": 2,
       "image_url": "https://i.postimg.cc/RC3JQX6G/Dusky-Grouper.png",
+      "chksum": "fdaec94358ae31d6cbdccd44768da345c8e78d29958918e95d592784d69cec8f",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#178184667)",
       "start_block": 112493991
@@ -987,6 +1077,7 @@
       "rarity": "Epic",
       "slot": 3,
       "image_url": "https://i.postimg.cc/8P0yXytz/Atlantic-Tarpon.png",
+      "chksum": "ffc4613025ce871f2fc652193eb9edb5164fefa7db609e4855656bae1d6867d7",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#232402720)",
       "start_block": 112493991
@@ -999,6 +1090,7 @@
       "rarity": "Legendary",
       "slot": 3,
       "image_url": "https://i.postimg.cc/brr6M7SJ/Candy-Cane-Snail.png",
+      "chksum": "444a97f5516aa01ad2c13e036f965f786aea874e1f1c99d91b8443948e76a38e",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#93352265)",
       "start_block": 112493991
@@ -1010,6 +1102,7 @@
       "rarity": "Common",
       "slot": 10,
       "image_url": "https://i.postimg.cc/G2L8crQR/Powder-Blue-Tang.png",
+      "chksum": "3e30290315e960cd215d61459bbfa708636ce0d89c07404bc7466adefac2d735",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#235681034)",
       "start_block": 112493991
@@ -1021,6 +1114,7 @@
       "rarity": "Common",
       "slot": 11,
       "image_url": "https://i.postimg.cc/brTdW5b1/Red-Swamp-Crayfish.png",
+      "chksum": "e701a5267c9c2b047e63097093efbc4ffd5f73ab63fbf947d1a0571f4187fc6d",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#135654717)",
       "start_block": 112493991
@@ -1032,6 +1126,7 @@
       "rarity": "Mythic",
       "slot": 2,
       "image_url": "https://i.postimg.cc/JnTjBtYL/White-lipped-Deer.png",
+      "chksum": "5de93798e6735fad207a31d8bc98b0011ffae35a7e487c33d8c618cb9377f169",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#339551476)",
       "start_block": 112493991
@@ -1043,6 +1138,7 @@
       "rarity": "Legendary",
       "slot": 2,
       "image_url": "https://i.postimg.cc/sDPpRV7H/Purus-Red-Howler-Monkey.png",
+      "chksum": "a8c7c3238541de115808830bf9b6e1909d14b3e84c22f74b39074e11302053df",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#326609546)",
       "start_block": 112493991
@@ -1054,6 +1150,7 @@
       "rarity": "Legendary",
       "slot": 3,
       "image_url": "https://i.postimg.cc/jq71P7Yh/Eastern-Chimpanzee.png",
+      "chksum": "cdc437136c391b4f603cc745daae9b003d95ab1ff3d75a454a4f8b51bec1cf3e",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#144416131)",
       "start_block": 112493991
@@ -1065,6 +1162,7 @@
       "rarity": "Epic",
       "slot": 2,
       "image_url": "https://i.postimg.cc/nhLx0TRq/African-Leopard.png",
+      "chksum": "41425702d7de72de0ec20b71f4029909278b1e5c1a40ef483e4a71c6b84197b6",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#412702521)",
       "start_block": 112493991
@@ -1076,6 +1174,7 @@
       "rarity": "Epic",
       "slot": 3,
       "image_url": "https://i.postimg.cc/TwdB33z1/Eurasian-Otter.png",
+      "chksum": "d381aeb2d6996a5496583bfff6d2750495fb6fc8be9fa0b2c33e62abb3edce90",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#393839479)",
       "start_block": 112493991
@@ -1087,6 +1186,7 @@
       "rarity": "Common",
       "slot": 8,
       "image_url": "https://i.postimg.cc/tTP9n7cw/Alpine-Marmot.png",
+      "chksum": "b5e47ea84456d7e5512bc2b9a86e723a2feea0314ea59ff949423c32aec24bf1",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#283354369)",
       "start_block": 112493991
@@ -1098,6 +1198,7 @@
       "rarity": "Common",
       "slot": 9,
       "image_url": "https://i.postimg.cc/R0Ss20Kq/Rhesus-Macaque.png",
+      "chksum": "f9ecf044d6639b4e9cf08bd8802d10e70366d54ee4498d5b27222ea7ef8ccec4",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#387880707)",
       "start_block": 112493991
@@ -1109,6 +1210,7 @@
       "rarity": "Common",
       "slot": 10,
       "image_url": "https://i.postimg.cc/QCGpG6wy/Common-Marmoset.png",
+      "chksum": "c4cda7fec893dc31ae805284a9fd40e035d5276fade180c57b62d85b5d394453",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#362135349)",
       "start_block": 112493991
@@ -1120,6 +1222,7 @@
       "rarity": "Common",
       "slot": 11,
       "image_url": "https://i.postimg.cc/C1HK5md3/Agile-Wallaby.png",
+      "chksum": "9bb4e9282ec5f163161312591cb327eda939a2a794aa57e9e8d4e7e4cce2176e",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#361887915)",
       "start_block": 112493991
@@ -1131,6 +1234,7 @@
       "rarity": "Rare",
       "slot": 4,
       "image_url": "https://i.postimg.cc/RFCTNnhy/Steller-Sea-Lion.png",
+      "chksum": "a9f05f236f9446d9c65050d31fe6de1f7b6a7486f24625f31224a120d096b7b3",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#283875081)",
       "start_block": 112493991
@@ -1142,6 +1246,7 @@
       "rarity": "Common",
       "slot": 8,
       "image_url": "https://i.postimg.cc/QChZ04dM/Rainbow-Agama.png",
+      "chksum": "2983123d842df673a908e83faf8bfb642180b878a3e9e086b3b284ed2218acda",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#38034843)",
       "start_block": 112493991
@@ -1153,6 +1258,7 @@
       "rarity": "Common",
       "slot": 9,
       "image_url": "https://i.postimg.cc/02r86NrJ/Common-Chameleon.png",
+      "chksum": "f7448beb35995d48eecb70509f760a9079da1af8c4b05c367d79a5c3c7c13abd",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#253179676)",
       "start_block": 112493991
@@ -1164,6 +1270,7 @@
       "rarity": "Common",
       "slot": 10,
       "image_url": "https://i.postimg.cc/g2S8VjKP/Giant-Ameiva.png",
+      "chksum": "1ebcb59c4e731fa95e76f201151be7080e13eee0a352b133012a29dabaae33c5",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#241923879)",
       "start_block": 112493991
@@ -1175,6 +1282,7 @@
       "rarity": "Common",
       "slot": 11,
       "image_url": "https://i.postimg.cc/9MfGZVyS/Green-Toad.png",
+      "chksum": "f9313eb82d58751b3232d62b2c2390b7309238d5f03c32bffd6e6d614a92119d",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#336844347)",
       "start_block": 112493991
@@ -1186,6 +1294,7 @@
       "rarity": "Rare",
       "slot": 3,
       "image_url": "https://i.postimg.cc/VkPJ91jd/Red-eyed-Tree-Frog.png",
+      "chksum": "83e29206d39a790060d24f6e11a87f4324b3660af518ae7654c62d92339f904b",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#145509649)",
       "start_block": 112493991
@@ -1197,6 +1306,7 @@
       "rarity": "Rare",
       "slot": 4,
       "image_url": "https://i.postimg.cc/y6Tc8D9T/Frilled-Lizard.png",
+      "chksum": "7a693ef13344ede79690ed3e6fee17753af0c68d3b3ed6024d2921e09b0c9be5",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#168640589)",
       "start_block": 112493991
@@ -1208,6 +1318,7 @@
       "rarity": "Epic",
       "slot": 2,
       "image_url": "https://i.postimg.cc/W1n8k5Qp/Panther-Chameleon.png",
+      "chksum": "2e47b12bec57f390ec00315068693434d61bb6882219ab6d6c95c723a483d7e0",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist(#64815715)",
       "start_block": 112493991
@@ -1219,6 +1330,7 @@
       "rarity": "Epic",
       "slot": 3,
       "image_url": "https://i.postimg.cc/FsV8TH0x/African-Bush-Viper.png",
+      "chksum": "e9c66eb398020b76097a2388aaaac16861e7fe25d553d6a6942b6b6dc98116a9",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#111242489)",
       "start_block": 112493991
@@ -1230,6 +1342,7 @@
       "rarity": "Legendary",
       "slot": 2,
       "image_url": "https://i.postimg.cc/s1F497gK/Eastern-Tiger-Salamander.png",
+      "chksum": "8e765072e32ce9e7f46b15235ad159d094b5b79078417b0729d18608a37d7f04",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#194255883)",
       "start_block": 112493991
@@ -1241,6 +1354,7 @@
       "rarity": "Legendary",
       "slot": 3,
       "image_url": "https://i.postimg.cc/8c3fhSw9/Green-Anaconda.png",
+      "chksum": "31be12b185889be2055840067a74920e1a874618f30c81d46b30b73ecaa0105a",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#402610731)",
       "start_block": 112493991
@@ -1252,6 +1366,7 @@
       "rarity": "Mythic",
       "slot": 1,
       "image_url": "https://i.postimg.cc/Dfp3hZSL/Hawksbill-Sea-Turtle.png",
+      "chksum": "c004b258c453d72855e76799b87b982da1d208659c519348b10e4b1090c532ed",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#9439926)",
       "start_block": 112493991
@@ -1263,6 +1378,7 @@
       "rarity": "Mythic",
       "slot": 2,
       "image_url": "https://i.postimg.cc/0N8R0J69/Parson-s-Chameleon.png",
+      "chksum": "47c0ff312aaee5ad3d5d12752f7d64eac2edba8b6f8b61571ffcdb60e069ba6c",
       "generation": "Retrocene",
       "photo_credit": "CC0 iNaturalist (#112183876)",
       "start_block": 112493991
