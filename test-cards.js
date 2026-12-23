@@ -360,6 +360,79 @@ function testImageChecksums(cfg) {
 }
 
 // ---------------------------------------------------------------------------
+// 11) Image checksum module — digest + rejection logic (shared with browser)
+//     Exercises the exact code the runtime loader uses to accept/reject images.
+// ---------------------------------------------------------------------------
+async function testImageChksumModule(cfg) {
+    console.log('\n-- Image checksum module (rejection logic) ----------------');
+    var M;
+    try { M = require('./image-chksum.js'); } catch (e) {
+        test('11-chksum', 'image-chksum.js loads', function () { throw e; });
+        return;
+    }
+    var enc = new TextEncoder();
+    var abc = enc.encode('abc');
+    var abcHex = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
+    var wrongHex = abcHex.slice(0, -1) + (abcHex.slice(-1) === '0' ? '1' : '0');
+
+    var sha = null, okMatch = null, badMatch = null, unpinned = null;
+    try {
+        sha = await M.sha256Hex(abc);
+        okMatch = await M.matches(abc, abcHex);
+        badMatch = await M.matches(abc, wrongHex);
+        unpinned = await M.matches(abc, '');
+    } catch (e) { /* leave nulls -> tests fail clearly */ }
+
+    test('11-chksum', 'sha256Hex matches the known SHA-256("abc") vector', function () {
+        if (sha !== abcHex) throw new Error('got ' + sha);
+    });
+    test('11-chksum', 'matches() accepts the correct checksum', function () {
+        if (okMatch !== true) throw new Error('expected true, got ' + okMatch);
+    });
+    // The core guarantee: a mismatched checksum is REJECTED (matches -> false),
+    // which is what makes the loader refuse/evict the image.
+    test('11-chksum', 'matches() REJECTS a mismatched checksum', function () {
+        if (badMatch !== false) throw new Error('expected false (reject), got ' + badMatch);
+    });
+    test('11-chksum', 'matches() allows when nothing is pinned', function () {
+        if (unpinned !== true) throw new Error('expected true, got ' + unpinned);
+    });
+
+    // Integration (network): fetch real pinned Retrocene images and confirm the
+    // same module accepts them under their stored chksum and rejects a tampered
+    // one. Samples a few to stay fast; offline -> warn+skip, never false-fail.
+    if (typeof fetch !== 'function') {
+        warn('11-chksum', 'network integration test skipped', 'global fetch unavailable');
+        return;
+    }
+    var pinned = (cfg.cards || []).filter(function (c) {
+        return c.generation === 'Retrocene' && c.chksum && c.image_url;
+    }).slice(0, 3);
+    for (const card of pinned) {
+        var bytes = null, netErr = null;
+        try {
+            var res = await fetch(card.image_url);
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            bytes = new Uint8Array(await res.arrayBuffer());
+        } catch (e) { netErr = e; }
+        if (netErr) {
+            warn('11-chksum', 'network integration test skipped for #' + card.card_id,
+                (netErr && netErr.message) || String(netErr));
+            continue;
+        }
+        var tamperedHex = card.chksum.slice(0, -1) + (card.chksum.slice(-1) === '0' ? '1' : '0');
+        const correct = await M.matches(bytes, card.chksum);
+        const wrong = await M.matches(bytes, tamperedHex);
+        test('11-chksum', 'fetched image #' + card.card_id + ' matches its pinned chksum', function () {
+            if (correct !== true) throw new Error('expected match');
+        });
+        test('11-chksum', 'fetched image #' + card.card_id + ' is REJECTED under a wrong chksum', function () {
+            if (wrong !== false) throw new Error('expected mismatch (reject)');
+        });
+    }
+}
+
+// ---------------------------------------------------------------------------
 // 9) Generation-aware generic fallback
 //    A burn that clears no rarity minimum resolves to the generic for the
 //    block's generation: Retrocene-era -> Retrocene generic (ids 1-4),
@@ -506,6 +579,7 @@ async function main() {
     testGenerations(cfg);
     testGenericCards(cfg);
     testImageChecksums(cfg);
+    await testImageChksumModule(cfg);
     testRABD(cfg);
     await testGenericWindow(cfg);
     await runSnapshotTests(cfg, snapshot);

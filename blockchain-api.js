@@ -495,29 +495,18 @@ window.CardImages = (function () {
     // be re-hosted) without the displayed image changing: every fetched or
     // cached blob is hashed and must match the pinned value, or it is refused.
     // Cards without a chksum keep the original (unverified) behavior.
-    function digestHex(blob) {
-        if (!blob || typeof blob.arrayBuffer !== 'function' ||
-            typeof crypto === 'undefined' || !crypto.subtle) {
-            return Promise.resolve(null); // cannot compute (insecure context / old browser)
-        }
-        return blob.arrayBuffer().then(function (buf) {
-            return crypto.subtle.digest('SHA-256', buf);
-        }).then(function (digest) {
-            var bytes = new Uint8Array(digest);
-            var hex = '';
-            for (var i = 0; i < bytes.length; i++) hex += ('0' + bytes[i].toString(16)).slice(-2);
-            return hex;
-        }).catch(function () { return null; });
-    }
-    // True when the blob matches the pinned checksum (or nothing is pinned).
-    // A null digest (insecure context) is treated as "not verifiable" and
-    // allowed so local http dev still works; production is https.
+    // The digest + comparison live in the shared `image-chksum.js` module — the
+    // exact same code the Node test suite exercises, so browser and tests agree.
+    // If the module is missing or the crypto primitive is unavailable (e.g. an
+    // insecure http context) we cannot verify, so we let the image through
+    // rather than break the page; production is https and always verifies.
     function checksumMatches(blob, expected) {
         if (!expected) return Promise.resolve(true);
-        return digestHex(blob).then(function (got) {
-            if (got == null) return true;
-            return got === String(expected).toLowerCase();
-        });
+        var mod = (typeof window !== 'undefined' && window.ImageChksum) || null;
+        if (!mod || typeof mod.matches !== 'function') return Promise.resolve(true);
+        return mod.matches(blob, expected).then(function (ok) {
+            return ok === true;
+        }).catch(function () { return true; });
     }
 
     // ---- Preference (default: on) -------------------------------------------

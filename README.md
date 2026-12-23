@@ -14,6 +14,7 @@ rewards are resolved to a card defined in `cards-config.json`.
 | `collections.html` / `collections.js` | Account collections — BurnMaxxer streak, rarity sets, and class sets |
 | `blockchain-api.js` | STEEM API wrapper + network methods; delegates card resolution to `card-resolver.js` |
 | `card-resolver.js` | **The deterministic card-resolution algorithm** — single source of truth shared by the browser (`blockchain-api.js`) and the `resolve-card.js` CLI |
+| `image-chksum.js` | **Image checksum primitive** — SHA-256 digest + match check used to pin each card's image; shared by the browser image loader (`blockchain-api.js`) and the test suite |
 | `cards-config.json` | **The card catalogue — the only file you edit to add/change cards** |
 | `validate-cards.js` | Config sanity checker — run `node validate-cards.js` before changing cards |
 | `chksum-cards.js` | Image-integrity tool — pins each card's image `chksum` (SHA-256 of the image bytes). Run `node chksum-cards.js [--generation <name>]` to populate, `--check` to verify |
