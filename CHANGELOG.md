@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Site-wide terminology: user-facing copy and docs now describe cards as
   "collected" rather than "earned" (meta/OG/Twitter descriptions, loading text,
   card-export helpers, and docs).
+- README corrected to the released 2026Q4 (Retrocene) values: activation block
+  `112493991` (replacing the old `110611473` test placeholder), the full batch
+  range #71–#118, and the 2026Q4 table marked as a representative sample.
 
 ## [1.0.0] - 2026-12-20
 
