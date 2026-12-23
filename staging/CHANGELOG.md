@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `block.asset.trxInBlock` (e.g. `112354000.0.3`) instead of the shared
   `block.asset`; the unique winner keeps `block.asset`. The draw
   (species/rarity/generation) is unchanged, so existing cards resolve identically.
+- Landing-page hero greeting reworded to "Verifiable Collectibles on the Steem
+  Blockchain" and the subtitle now says "collect" instead of "earn", so the copy
+  no longer implies the cards (whose images are stored off-chain) are immutable.
 
 ## [1.0.0] - 2026-12-20
 
