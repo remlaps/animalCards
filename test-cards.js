@@ -539,6 +539,133 @@ async function testDeterminism(cfg) {
 }
 
 // ---------------------------------------------------------------------------
+// 12) Transfer/burn memo protocol — history-free pieces (parser + window + gift)
+// ---------------------------------------------------------------------------
+function testTransferProtocol(cfg) {
+    console.log('\n-- Transfer protocol (parser + activation window + gift) ---');
+    const Ownership = require('./ownership.js');
+    const G = '12-transfer-protocol';
+
+    // --- memo grammar ---
+    var g = Ownership.parseMemoIntent('ac @alice');
+    test(G, 'parse gift: "ac @alice"', function () {
+        if (!g || g.type !== 'gift' || g.account !== 'alice') throw new Error(JSON.stringify(g));
+    });
+    var t = Ownership.parseMemoIntent('ac @alice 112493991.0');
+    test(G, 'parse transfer: "ac @alice <serial>"', function () {
+        if (!t || t.type !== 'transfer' || t.account !== 'alice' || t.serial !== '112493991.0') throw new Error(JSON.stringify(t));
+    });
+    var t3 = Ownership.parseMemoIntent('ac @alice 112354000.0.3');
+    test(G, 'parse transfer with trx-suffix serial', function () {
+        if (!t3 || t3.type !== 'transfer' || t3.serial !== '112354000.0.3') throw new Error(JSON.stringify(t3));
+    });
+    var b = Ownership.parseMemoIntent('ac burn 112493991.0');
+    test(G, 'parse burn: "ac burn <serial>"', function () {
+        if (!b || b.type !== 'burn' || b.serial !== '112493991.0') throw new Error(JSON.stringify(b));
+    });
+    var ci = Ownership.parseMemoIntent('  AC   @Alice  ');
+    test(G, 'keyword + account are case-insensitive', function () {
+        if (!ci || ci.type !== 'gift' || ci.account !== 'alice') throw new Error(JSON.stringify(ci));
+    });
+    ['', 'hello world', '@remlaps/some-post', 'Targeting block number 108486823',
+     'ac', 'ac @', 'ac @x', 'ac @ab', 'ac 112493991.0'].forEach(function (m) {
+        test(G, 'unrecognized -> null: ' + JSON.stringify(m), function () {
+            if (Ownership.parseMemoIntent(m) !== null) throw new Error('expected null');
+        });
+    });
+
+    // --- per-command activation window ---
+    var win = { transfer_protocol: { schema: 1, commands: { gift: { start_block: 100, end_block: 200 } } } };
+    test(G, 'inactive before start_block', function () {
+        if (Ownership.isCommandActive('gift', 99, win) !== false) throw new Error('expected false');
+    });
+    test(G, 'active at start_block (inclusive)', function () {
+        if (Ownership.isCommandActive('gift', 100, win) !== true) throw new Error('expected true');
+    });
+    test(G, 'active at end_block (inclusive)', function () {
+        if (Ownership.isCommandActive('gift', 200, win) !== true) throw new Error('expected true');
+    });
+    test(G, 'inactive after end_block', function () {
+        if (Ownership.isCommandActive('gift', 201, win) !== false) throw new Error('expected false');
+    });
+    test(G, 'null end_block = active forever after start', function () {
+        var c = { transfer_protocol: { commands: { gift: { start_block: 100, end_block: null } } } };
+        if (Ownership.isCommandActive('gift', 99999999999, c) !== true) throw new Error('expected true');
+    });
+    test(G, 'undeclared command is inactive', function () {
+        if (Ownership.isCommandActive('transfer', 150, win) !== false) throw new Error('expected false');
+    });
+    test(G, 'missing transfer_protocol -> inactive (safe default)', function () {
+        if (Ownership.isCommandActive('gift', 150, {}) !== false) throw new Error('expected false');
+    });
+
+    // --- mint owner resolution (gift only; transfer/burn deferred) ---
+    test(G, 'gift inside window -> owner = memo account', function () {
+        var o = Ownership.resolveMintOwner('bob', 'ac @alice', 150, win);
+        if (o !== 'alice') throw new Error('got ' + o);
+    });
+    test(G, 'gift outside window -> owner = burner', function () {
+        var o = Ownership.resolveMintOwner('bob', 'ac @alice', 300, win);
+        if (o !== 'bob') throw new Error('got ' + o);
+    });
+    test(G, 'ordinary memo -> owner = burner', function () {
+        var o = Ownership.resolveMintOwner('bob', 'just a note', 150, win);
+        if (o !== 'bob') throw new Error('got ' + o);
+    });
+    test(G, 'transfer directive (deferred) -> owner = burner', function () {
+        var o = Ownership.resolveMintOwner('bob', 'ac @alice 112493991.0', 150, win);
+        if (o !== 'bob') throw new Error('got ' + o);
+    });
+    test(G, 'burn directive (deferred) -> owner = burner', function () {
+        var o = Ownership.resolveMintOwner('bob', 'ac burn 112493991.0', 150, win);
+        if (o !== 'bob') throw new Error('got ' + o);
+    });
+
+    // --- block-anchored existence check (option 3) ---
+    test(G, 'existedAt: missing created -> false', function () {
+        if (Ownership.existedAt(null, '2024-01-01T00:00:00') !== false) throw new Error('expected false');
+    });
+    test(G, 'existedAt: created before burn -> true', function () {
+        if (Ownership.existedAt('2020-01-01T00:00:00', '2024-01-01T00:00:00') !== true) throw new Error('expected true');
+    });
+    test(G, 'existedAt: created after burn -> false', function () {
+        if (Ownership.existedAt('2025-01-01T00:00:00', '2024-01-01T00:00:00') !== false) throw new Error('expected false');
+    });
+    test(G, 'existedAt: created == burn -> true', function () {
+        if (Ownership.existedAt('2024-01-01T00:00:00', '2024-01-01T00:00:00') !== true) throw new Error('expected true');
+    });
+    test(G, 'resolveMintOwnerAt: existing recipient (created before burn) -> recipient', function () {
+        var o = Ownership.resolveMintOwnerAt('bob', 'ac @alice', 150, win, '2024-01-02T00:00:00', { alice: '2024-01-01T00:00:00' });
+        if (o !== 'alice') throw new Error('got ' + o);
+    });
+    test(G, 'resolveMintOwnerAt: nonexistent recipient -> burner', function () {
+        var o = Ownership.resolveMintOwnerAt('bob', 'ac @alice', 150, win, '2024-01-02T00:00:00', {});
+        if (o !== 'bob') throw new Error('got ' + o);
+    });
+    test(G, 'resolveMintOwnerAt: recipient created after burn -> burner', function () {
+        var o = Ownership.resolveMintOwnerAt('bob', 'ac @alice', 150, win, '2024-01-01T00:00:00', { alice: '2024-06-01T00:00:00' });
+        if (o !== 'bob') throw new Error('got ' + o);
+    });
+    test(G, 'resolveMintOwnerAt: non-gift memo -> burner', function () {
+        var o = Ownership.resolveMintOwnerAt('bob', 'just a note', 150, win, '2024-01-02T00:00:00', {});
+        if (o !== 'bob') throw new Error('got ' + o);
+    });
+
+    // --- live config sanity ---
+    test(G, 'cards-config.json transfer_protocol is well-formed', function () {
+        var tp = cfg.transfer_protocol;
+        if (!tp || typeof tp !== 'object') throw new Error('missing transfer_protocol');
+        if (tp.schema != null && (!Number.isInteger(tp.schema) || tp.schema < 1)) throw new Error('bad schema');
+        if (!tp.commands || typeof tp.commands !== 'object') throw new Error('missing commands');
+        var gift = tp.commands.gift;
+        if (!gift) throw new Error('missing commands.gift');
+        if (gift.start_block != null && !Number.isInteger(gift.start_block)) throw new Error('bad gift start_block');
+        if (gift.end_block != null && !Number.isInteger(gift.end_block)) throw new Error('bad gift end_block');
+        if (gift.start_block != null && gift.end_block != null && gift.end_block < gift.start_block) throw new Error('gift end_block < start_block');
+    });
+}
+
+// ---------------------------------------------------------------------------
 // Snapshot update
 // ---------------------------------------------------------------------------
 async function updateSnapshots(cfg, snapshot) {
@@ -584,6 +711,7 @@ async function main() {
     await testGenericWindow(cfg);
     await runSnapshotTests(cfg, snapshot);
     await testDeterminism(cfg);
+    testTransferProtocol(cfg);
     console.log('\n-----------------------------------------------------------------');
     console.log('Results: ' + passed + ' passed, ' + failed + ' failed, ' + warns + ' warnings');
     if (failed > 0) { console.log('\nSOME TESTS FAILED'); process.exit(1); }

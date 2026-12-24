@@ -17,6 +17,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   exposes the shared `sha256Hex()` / `matches()` used by both the browser loader
   and the test suite. The 116-card Retrocene set is pinned; Paleocene is left
   unpinned while its photos are finalized.
+- Gift command for the on-chain transfer-memo protocol (history-free slice). A
+  burn (`transfer` to `null`) whose memo matches `ac @account` now credits the
+  newly minted card to that account instead of the burner. New UMD module
+  `ownership.js` parses the `ac` memo grammar (gift `ac @account`; transfer `ac
+  @account <serial>` and burn `ac burn <serial>` are parsed but deferred),
+  resolves the mint owner, and gates each command behind a block window from the
+  new `transfer_protocol` config (`{ schema, commands: { <name>: { start_block,
+  end_block } } }`). A gift is honored only if the recipient account existed at
+  the burn block (block-anchored existence check); otherwise the card stays with
+  the burner. `validate-cards.js` validates the block; `test-cards.js` covers
+  parsing, windows, and the existence check.
+- Portfolio Search "All accounts" option: a single checkbox searches every
+  account for the selected timeframe, resolving all burns via the shared engine
+  and showing the full card grid (filters, sort, All/Unique views), the summary
+  table, and a unique-account count — in addition to the unchanged per-account
+  search.
 
 ### Changed
 - `blockchain-api.js` now threads `data-chksum` onto card images and delegates
@@ -35,6 +51,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - README corrected to the released 2026Q4 (Retrocene) values: activation block
   `112493991` (replacing the old `110611473` test placeholder), the full batch
   range #71–#118, and the 2026Q4 table marked as a representative sample.
+- Gift-aware ownership across the site: a gift memo now re-attributes the minted
+  card to the recipient.
+  - Portfolio Search ("this account") shows the cards the account owns — its own
+    non-gifted burns plus inbound gifts — excluding outbound gifts; the burned
+    totals still reflect the account's own burns.
+  - Leaderboard stays burner-credited (Titles, Weighted, STEEM/SBD, and the Cards
+    Won class×rarity matrix); each burner's matrix gains a per-row "N unique
+    recipient(s)" note when it gifted cards away; the Card Winners grid is
+    grouped by owner with a section-level "Sent by @…" note.
+  - Collections owned sets include inbound gifts and exclude outbound gifts; the
+    streak counts only the account's own top-burner wins.
+- `ownership.js` is loaded on the Portfolio Search, Leaderboard, and Collections
+  pages before `blockchain-api.js`.
+
+### Fixed
+- Portfolio Search no longer leaves the previous search's filter toolbar and a
+  stale "Download [unique] (N)" button count visible after a search returns no
+  cards.
 
 ## [1.0.0] - 2026-12-20
 

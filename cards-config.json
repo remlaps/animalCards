@@ -53,6 +53,12 @@
     { "number": 6, "name": "Pleistocene", "start_block": 1000000004, "end_block": null },
     { "number": 7, "name": "Holocene",    "start_block": 1000000005, "end_block": null }
   ],
+  "transfer_protocol": {
+    "schema": 1,
+    "commands": {
+      "gift": { "start_block": 999999999, "end_block": null }
+    }
+  },
   "cards": [
     {
       "card_id": 1,
