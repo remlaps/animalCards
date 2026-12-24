@@ -80,6 +80,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const burnSBD = {};
             const blocksData = {};
             const burns = []; // every STEEM/SBD burn in the window; each now yields a card
+            const giftRecipients = new Set(); // recipients named in `ac @…` gift memos
 
             // Group history by block
             for (const item of history) {
@@ -96,7 +97,16 @@ document.addEventListener('DOMContentLoaded', async () => {
                     else if (asset === 'SBD') burnSBD[from] = (burnSBD[from] || 0) + val;
 
                     if (asset === 'STEEM' || asset === 'SBD') {
-                        burns.push({ account: from, asset, amount: val, block: item.block, trxId: item.trx_id, trxInBlock: item.trx_in_block, timestamp: item.timestamp });
+                        burns.push({
+                            from,
+                            account: from, // owner placeholder; resolved after the existence check below
+                            memo: op[1].memo,
+                            asset, amount: val, block: item.block, trxId: item.trx_id, trxInBlock: item.trx_in_block, timestamp: item.timestamp
+                        });
+                        if (typeof Ownership !== 'undefined' && Ownership.parseMemoIntent) {
+                            const intent = Ownership.parseMemoIntent(op[1].memo);
+                            if (intent && intent.type === 'gift') giftRecipients.add(intent.account);
+                        }
                     }
 
                     if (!blocksData[item.block]) {
@@ -118,17 +128,39 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }
             }
 
+            // Block-anchored existence check (option 3): a gift is honored only if the
+            // recipient existed at the burn block; otherwise the card stays with the burner.
+            const recipientCreated = {};
+            if (giftRecipients.size && typeof api.getAccounts === 'function') {
+                try {
+                    const accts = await api.getAccounts([...giftRecipients]);
+                    for (const a of (accts || [])) if (a && a.name) recipientCreated[a.name] = a.created;
+                } catch (e) { /* on failure treat recipients as non-existent */ }
+            }
+            for (const b of burns) {
+                b.account = (typeof Ownership !== 'undefined' && Ownership.resolveMintOwnerAt)
+                    ? Ownership.resolveMintOwnerAt(b.from, b.memo, b.block, api.rawConfig, b.timestamp, recipientCreated)
+                    : b.from;
+            }
+
+            // Map each burn's trxId back to its burner (the owner may differ after a gift).
+            const burnerByTrx = {};
+            for (const b of burns) burnerByTrx[b.trxId] = b.from;
+
             // The award policy + winner determination live in the engine; here we
-            // resolve each derived award and bucket it.
-            //   winsByAccount  -> only unique top-burner wins (drives Titles + streak)
-            //   cardsByAccount -> every card, wins + downgraded (drives ranking + lists)
-            const winsByAccount = {};
-            const cardsByAccount = {};
+            // resolve each derived award and bucket it. Each mint carries BOTH:
+            //   burner  - the account that made the burn (Titles, streak, Weighted, matrix)
+            //   account - the owner (recipient after a gift; drives the Card Winners grid)
+            const winsByAccount = {};    // burner -> top-burner wins (Titles + streak)
+            const cardsByBurner = {};    // burner -> cards minted (Summary matrix + Weighted)
+            const cardsByOwner = {};     // owner  -> cards owned  (Card Winners grid)
             const awards = CardResolver.deriveBurnAwards(burns, { mode: getAwardMode() });
             await mapWithConcurrency(awards, 8, async (a) => {
                 const resolved = await api.resolveCardForBlock(a.serial, a.trxId, { winningBurnAmount: a.amount, downgrade: a.downgrade });
+                const burner = burnerByTrx[a.trxId];
                 const mint = {
-                    account: a.account,
+                    account: a.account,          // owner (recipient after a gift)
+                    burner: burner,              // the transferring/burning account
                     status: resolved.status,
                     className: resolved.className,
                     rarity: resolved.rarity,
@@ -141,11 +173,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                     won: a.isWin
                 };
                 if (a.isWin) {
-                    if (!winsByAccount[mint.account]) winsByAccount[mint.account] = [];
-                    winsByAccount[mint.account].push(mint);
+                    if (!winsByAccount[burner]) winsByAccount[burner] = [];
+                    winsByAccount[burner].push(mint);
                 }
-                if (!cardsByAccount[mint.account]) cardsByAccount[mint.account] = [];
-                cardsByAccount[mint.account].push(mint);
+                if (!cardsByBurner[burner]) cardsByBurner[burner] = [];
+                cardsByBurner[burner].push(mint);
+                if (!cardsByOwner[mint.account]) cardsByOwner[mint.account] = [];
+                cardsByOwner[mint.account].push(mint);
             });
 // Weighted card total per account: each card won contributes its rarity's
             // weight (1 for Common, 2 for Rare, 4 for Epic, ... from cards-config.json).
@@ -197,7 +231,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             var streakDays = searchLengthDays(timeConstraint);
 
 const weightedTotalByAccount = {};
-            for (const [acct, mints] of Object.entries(cardsByAccount)) {
+            // Weighted is BURNER-credited: sum the rarity weights of cards each burner minted.
+            for (const [acct, mints] of Object.entries(cardsByBurner)) {
                 let total = 0;
                 for (const m of mints) {
                     total += api.beneficiaries[m.rarity] || 1;
@@ -214,15 +249,13 @@ const weightedTotalByAccount = {};
                 })
                 .slice(0, 10); // Top 10
 
-            // Summarize each top account's wins into unique card types, each with its serials.
-            // Cards are grouped by class + rarity + species, so a generic card won at
-            // different slot rarities appears as separate entries, each with a quantity.
-            const uniqueCardsByAccount = {};
-            const pendingClassesByAccount = {}; // account -> classes won but no card released yet
-            for (const [account] of sortedBurners) {
+            // Group a list of mints into unique card entries (class|rarity|species|generation)
+            // plus pending (unreleased) classes. Each entry records its serials and the distinct
+            // burners that produced them (used for the Card Winners "Sent by" note).
+            const groupCardsFor = (mints) => {
                 const byCard = new Map();
                 const pendingClasses = new Map();
-                for (const m of (cardsByAccount[account] || [])) {
+                for (const m of (mints || [])) {
                     if (m.status === 'none') {
                         // No card issued for this class yet; record which class + rarity it would've been.
                         const pkey = `${m.className}|${m.rarity}`;
@@ -233,13 +266,40 @@ const weightedTotalByAccount = {};
                     // Different generations of the same species are distinct cards.
                     const key = `${m.card.class}|${rarity}|${m.card.species}|${m.card.generation || ''}`;
                     if (!byCard.has(key)) {
-                        byCard.set(key, { card: m.card, rarity, generic_reason: m.generic_reason || null, serials: [] });
+                        byCard.set(key, { card: m.card, rarity, generic_reason: m.generic_reason || null, serials: [], burners: [] });
                     }
-                    byCard.get(key).serials.push(m.serial);
+                    const g = byCard.get(key);
+                    g.serials.push(m.serial);
+                    if (m.burner && g.burners.indexOf(m.burner) === -1) g.burners.push(m.burner);
                 }
-                uniqueCardsByAccount[account] = Array.from(byCard.values());
-                pendingClassesByAccount[account] = Array.from(pendingClasses.values());
+                return { uniqueCards: Array.from(byCard.values()), pendingClasses: Array.from(pendingClasses.values()) };
+            };
+
+            // Summary matrix + Weighted are BURNER-credited: group each top burner's MINTED
+            // cards (cardsByBurner) regardless of who currently owns them.
+            const uniqueCardsByAccount = {};
+            const pendingClassesByAccount = {}; // account -> classes won but no card released yet
+            for (const [account] of sortedBurners) {
+                const grouped = groupCardsFor(cardsByBurner[account]);
+                uniqueCardsByAccount[account] = grouped.uniqueCards;
+                pendingClassesByAccount[account] = grouped.pendingClasses;
             }
+
+            // Per-burner recipient note for the Summary "Cards Won" matrix: how many distinct
+            // accounts hold this burner's minted cards (the burner counts if it kept any),
+            // shown only when at least one card was gifted to someone else.
+            const recipientNoteFor = (burner) => {
+                const mints = cardsByBurner[burner] || [];
+                const owners = new Set();
+                let hasGift = false;
+                for (const m of mints) {
+                    owners.add(m.account);
+                    if (m.account !== burner) hasGift = true;
+                }
+                if (!hasGift) return '';
+                const n = owners.size;
+                return `<div class="lb-recipients-note" style="color: var(--text-secondary); font-size: 0.78rem; margin-top: 0.4rem;">${n} unique recipient${n === 1 ? '' : 's'}</div>`;
+            };
 
             // Build a flat row-data array for the sortable table.
             const rowData = sortedBurners.map(([account]) => ({
@@ -249,7 +309,8 @@ const weightedTotalByAccount = {};
                 steem: (burnSTEEM[account] || 0),
                 sbd: (burnSBD[account] || 0),
                 cardsArr: uniqueCardsByAccount[account] || [],
-                pendingArr: pendingClassesByAccount[account] || []
+                pendingArr: pendingClassesByAccount[account] || [],
+                recipientNote: recipientNoteFor(account)
             }));
 
             // Sort state
@@ -365,7 +426,7 @@ const weightedTotalByAccount = {};
                         <td style="font-weight: 600;">${row.weighted}</td>
                         <td>${row.steem.toFixed(3)}</td>
                         <td>${row.sbd.toFixed(3)}</td>
-                        <td class="lb-cards-cell">${renderCardPivot(uniqueCards, pendingClasses)}</td>
+                        <td class="lb-cards-cell">${renderCardPivot(uniqueCards, pendingClasses)}${row.recipientNote}</td>
                     `;
                     tbody.appendChild(tr);
 
@@ -398,7 +459,7 @@ const weightedTotalByAccount = {};
                         </div>
                         <div class="leaderboard-cards-preview">
                             <div class="leaderboard-cards-preview-label">Cards Won</div>
-                            ${renderCardPivot(uniqueCards, pendingClasses)}
+                            ${renderCardPivot(uniqueCards, pendingClasses)}${row.recipientNote}
                         </div>
                     `;
                     const tc = document.querySelector('.leaderboard-table-container');
@@ -428,12 +489,32 @@ const weightedTotalByAccount = {};
                 });
             });
 
-            // Render per-account card details (all unique cards + serials) for the top 10
-            if (sortedBurners.length === 0) {
+            // Card Winners — sections grouped by OWNER (current owner, not burner). Owners are
+            // ordered by the weighted total of the cards they own (desc), then name (top 10).
+            // A tile whose cards were sent by someone else shows a "Sent by @…" note.
+            const ownerWeighted = {};
+            for (const [owner, mints] of Object.entries(cardsByOwner)) {
+                let total = 0;
+                for (const m of mints) total += api.beneficiaries[m.rarity] || 1;
+                ownerWeighted[owner] = total;
+            }
+            const ownerList = Object.keys(cardsByOwner).sort((a, b) =>
+                (ownerWeighted[b] - ownerWeighted[a]) || a.localeCompare(b)
+            ).slice(0, 10);
+
+            if (ownerList.length === 0) {
                 cardsGrid.innerHTML = '<p class="status-message">No card winners in this timeframe.</p>';
             } else {
-                cardsGrid.innerHTML = sortedBurners.map(([account]) => {
-                    const uniqueCards = uniqueCardsByAccount[account] || [];
+                cardsGrid.innerHTML = ownerList.map((owner) => {
+                    const uniqueCards = groupCardsFor(cardsByOwner[owner]).uniqueCards;
+                    // Distinct non-owner senders across this owner's cards (shown once per section).
+                    const senderSet = new Set();
+                    for (const m of (cardsByOwner[owner] || [])) {
+                        if (m.burner && m.burner !== owner) senderSet.add(m.burner);
+                    }
+                    const sentHtml = senderSet.size
+                        ? `<p class="lb-sent-by" style="color: var(--text-secondary); font-size: 0.85rem; margin: -0.5rem 0 1rem;">Sent by ${Array.from(senderSet).map(s => '@' + s).join(', ')}</p>`
+                        : '';
                     const cardsHtml = uniqueCards.length === 0
                         ? '<p class="status-message" style="grid-column: 1/-1;">No card won in this timeframe.</p>'
                         : uniqueCards.map(u => {
@@ -455,11 +536,11 @@ const weightedTotalByAccount = {};
                                 ${cardImageTag(u.card, { badge: countBadge })}
                                 <div class="card-content">
                                     ${u.card.is_generic ? `<p style="color: var(--text-secondary); font-size: 0.8rem; font-style: italic; margin-top: 0.25rem;">${u.generic_reason === 'below_minimum' ? 'The burn was below the minimum required for any species card this block, so no species card was issued.' : 'A specific species will be released in the future.'}</p>` : ''}
-                                    <p class="card-attribution" title="${beneficiaryTip(api, u.rarity || u.card.rarity)}">Winner: @${account} • Generation: ${u.card.generation} • Photo by ${u.card.photo_credit}</p>
+                                    <p class="card-attribution" title="${beneficiaryTip(api, u.rarity || u.card.rarity)}">Winner: @${owner} • Generation: ${u.card.generation} • Photo by ${u.card.photo_credit}</p>
                                     <div class="card-meta">
                                         ${serialOrQty}
                                         ${sexSpan}
-                                        ${dlButton(u, account)}
+                                        ${dlButton(u, owner)}
                                     </div>
                                 </div>
                             </div>`;
@@ -468,12 +549,13 @@ const weightedTotalByAccount = {};
                     return `
                         <div class="winner-section" style="margin-bottom: 2.5rem;">
                             <h4 class="winner-toggle" role="button" tabindex="0" aria-expanded="true" style="font-family: 'Outfit'; font-size: 1.25rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.75rem;">
-                                @${account}
+                                @${owner}
                                 <span style="color: var(--text-secondary); font-size: 0.9rem;">
-                                    ${(burnSTEEM[account] || 0).toFixed(3)} STEEM • ${(burnSBD[account] || 0).toFixed(3)} SBD
+                                    ${(burnSTEEM[owner] || 0).toFixed(3)} STEEM • ${(burnSBD[owner] || 0).toFixed(3)} SBD
                                 </span>
                                 <span class="lb-chevron" aria-hidden="true"></span>
                             </h4>
+                            ${sentHtml}
                             <div class="cards-grid">${cardsHtml}</div>
                         </div>`;
                 }).join('');

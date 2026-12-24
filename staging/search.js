@@ -268,10 +268,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (createdMs > earliestTimeMs) earliestTimeMs = createdMs;
             }
 
-            // 1) Fetch the null-account history once. Each history item natively carries its
-            //    block number and transaction id, so we skip SDS block estimation and
-            //    per-block verification entirely — the same approach the leaderboard
-            //    uses. This is much faster for long time ranges.
             loadingStatus.textContent = 'Fetching burn history...';
             loadingProgress.textContent = '';
             let lastMonthShown = null;
@@ -289,11 +285,18 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }
             });
 
-            // Track the searched account's own transfers (for the stats line) and every
-            // burn in scope (for award derivation). The award *policy* — who receives a
-            // card and who is downgraded — lives in the engine (card-resolver.js).
-            const transfers = [];
+            // Track three burn sets (built in two passes so gift recipients can be
+            // existence-checked with one batched get_accounts call):
+            //   ownBurns  - the searched account's own burns (drives the stats line)
+            //   transfers - the burns to resolve into this view's cards: in single-account
+            //               mode, every burn whose minted card is owned by the account, so
+            //               outbound gifts drop out and inbound gifts (anyone -> ac @account)
+            //               are included; in all-accounts mode, every burn in scope
+            //   allBurns  - every burn in scope (for global winner derivation)
+            // The mint owner comes from Ownership.resolveMintOwnerAt (gift + existence + window).
+            const rawBurns = [];
             const allBurns = [];
+            const giftRecipients = new Set();
             for (const item of history) {
                 const op = item.op;
                 if (op[0] !== 'transfer' || op[1].to !== 'null') continue;
@@ -303,31 +306,51 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (asset !== 'STEEM' && asset !== 'SBD') continue;
 
                 allBurns.push({ account: from, block: item.block, asset, amount: val, trxId: item.trx_id, trxInBlock: item.trx_in_block });
-
-                // Single-account: record only the searched account's burns.
-                // All accounts: record every burn in scope.
-                if (allAccounts || from === account) {
-                    transfers.push({
-                        from,
-                        to: op[1].to,
-                        amount: val,
-                        unit: asset,
-                        memo: op[1].memo,
-                        block: item.block,
-                        trx_id: item.trx_id,
-                        trx_in_block: item.trx_in_block,
-                        timestamp: item.timestamp
-                    });
+                rawBurns.push({
+                    from,
+                    to: op[1].to,
+                    amount: val,
+                    unit: asset,
+                    memo: op[1].memo,
+                    block: item.block,
+                    trx_id: item.trx_id,
+                    trx_in_block: item.trx_in_block,
+                    timestamp: item.timestamp
+                });
+                if (typeof Ownership !== 'undefined' && Ownership.parseMemoIntent) {
+                    const intent = Ownership.parseMemoIntent(op[1].memo);
+                    if (intent && intent.type === 'gift') giftRecipients.add(intent.account);
                 }
+            }
+
+            // Block-anchored existence check for gift recipients (one batched call; none for
+            // ordinary traffic). A gift to an account that did not exist at the burn block
+            // falls back to the burner.
+            const recipientCreated = {};
+            if (giftRecipients.size && typeof api.getAccounts === 'function') {
+                try {
+                    const accts = await api.getAccounts([...giftRecipients]);
+                    for (const a of (accts || [])) if (a && a.name) recipientCreated[a.name] = a.created;
+                } catch (e) { /* on failure treat recipients as non-existent */ }
+            }
+
+            const transfers = [];
+            const ownBurns = [];
+            for (const b of rawBurns) {
+                const owner = (typeof Ownership !== 'undefined' && Ownership.resolveMintOwnerAt)
+                    ? Ownership.resolveMintOwnerAt(b.from, b.memo, b.block, api.rawConfig, b.timestamp, recipientCreated)
+                    : b.from;
+                if (allAccounts || b.from === account) ownBurns.push(b);
+                if (allAccounts || owner === account) transfers.push(b);
             }
             const burnWinners = CardResolver.findBurnWinners(allBurns);
 
             // 3) Compute the account's totals. Award derivation (who receives a card and
             //    who is downgraded) happens per block below, via the engine's
             //    deriveBurnAwards() driven by config's award_mode.
-            const totalSteem = transfers.reduce((s, t) => s + (t.unit === 'STEEM' ? t.amount : 0), 0);
-            const totalSbd = transfers.reduce((s, t) => s + (t.unit === 'SBD' ? t.amount : 0), 0);
-            const burnTransactionCount = transfers.length;
+            const totalSteem = ownBurns.reduce((s, t) => s + (t.unit === 'STEEM' ? t.amount : 0), 0);
+            const totalSbd = ownBurns.reduce((s, t) => s + (t.unit === 'SBD' ? t.amount : 0), 0);
+            const burnTransactionCount = ownBurns.length;
 
             // The account's own burns, grouped by block (one card per burn).
             const transfersByBlock = {};
@@ -347,7 +370,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                 // The engine decides who receives a card and who is downgraded, per the
                 // config's award_mode.
                 const awards = CardResolver.deriveBurnAwards(
-                    myBurns.map(t => ({ account: t.from, block: blockNum, asset: t.unit, amount: t.amount, trxId: t.trx_id, trxInBlock: t.trx_in_block })),
+                    myBurns.map(t => ({
+                        account: (typeof Ownership !== 'undefined' && Ownership.resolveMintOwner)
+                            ? Ownership.resolveMintOwner(t.from, t.memo, blockNum, api.rawConfig)
+                            : t.from,
+                        block: blockNum, asset: t.unit, amount: t.amount, trxId: t.trx_id, trxInBlock: t.trx_in_block
+                    })),
                     { mode: getAwardMode() },
                     burnWinners
                 );
@@ -672,7 +700,7 @@ const verifyBadge = (c) => `<span class="verify-badge" title="Hash: ${c.trx_id}"
                 filterGeneration.value = '';
                 renderGrid();
             });
-            const uniqueAccounts = new Set(transfers.map(t => t.from)).size;
+            const uniqueAccounts = new Set(wonCards.map(m => m.account)).size;
             if (summaryLabel) summaryLabel.textContent = allAccounts ? 'Collected Cards Summary — All Accounts' : 'Collected Cards Summary';
             if (summaryMeta) {
                 if (allAccounts) {
@@ -687,6 +715,9 @@ const verifyBadge = (c) => `<span class="verify-badge" title="Hash: ${c.trx_id}"
             if (wonCards.length === 0) {
                 summaryContainer.innerHTML = '';
                 grid.innerHTML = `<p class="status-message" style="grid-column: 1/-1;">No cards found ${allAccounts ? 'in the selected timeframe' : 'for this account in the selected timeframe'}.</p>`;
+                viewToggle.style.display = 'none';
+                searchFilters.style.display = 'none';
+                if (downloadAllBtn) downloadAllBtn.textContent = 'Download all';
             } else {
                 viewToggle.style.display = 'flex';
                 searchFilters.style.display = 'flex';
