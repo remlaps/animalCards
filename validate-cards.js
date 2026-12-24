@@ -418,6 +418,45 @@ if (!Array.isArray(slotLayouts)) {
     );
 }
 
+// 8. transfer_protocol (optional): on-chain memo transfer commands, per-command
+//    block-anchored activation windows (+ an optional declarative schema version).
+const tp = cfg.transfer_protocol || null;
+if (tp) {
+    if (typeof tp !== 'object' || Array.isArray(tp)) {
+        errors.push('transfer_protocol must be an object.');
+    } else {
+        if (tp.schema != null && (!Number.isInteger(tp.schema) || tp.schema < 1)) {
+            errors.push('transfer_protocol.schema must be an integer >= 1 or null.');
+        }
+        if (tp.commands == null || typeof tp.commands !== 'object' || Array.isArray(tp.commands)) {
+            errors.push('transfer_protocol.commands must be an object keyed by command name.');
+        } else {
+            for (const [name, win] of Object.entries(tp.commands)) {
+                if (typeof win !== 'object' || win === null || Array.isArray(win)) {
+                    errors.push(`transfer_protocol.commands["${name}"] must be an object.`);
+                    continue;
+                }
+                if (win.start_block != null && (!Number.isInteger(win.start_block) || win.start_block < 0)) {
+                    errors.push(`transfer_protocol.commands["${name}"].start_block must be a non-negative integer or null.`);
+                }
+                if (win.end_block != null && !Number.isInteger(win.end_block)) {
+                    errors.push(`transfer_protocol.commands["${name}"].end_block must be an integer or null.`);
+                }
+                if (win.start_block != null && win.end_block != null && win.end_block < win.start_block) {
+                    errors.push(`transfer_protocol.commands["${name}"]: end_block ${win.end_block} < start_block ${win.start_block}.`);
+                }
+                if (win.start_block != null) {
+                    warnings.push(
+                        `transfer_protocol command "${name}" is active from block ${win.start_block}` +
+                        (win.end_block != null ? ` through ${win.end_block}` : ' (no end block)') +
+                        '. Changing start_block/end_block retroactively changes how past blocks are interpreted.'
+                    );
+                }
+            }
+        }
+    }
+}
+
 console.log('validate-cards.js');
 console.log(`cards: ${cards.length}`);
 if (warnings.length) {
