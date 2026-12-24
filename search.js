@@ -2,6 +2,12 @@
 // without overloading the Steem API node.
 const BLOCK_CONCURRENCY = 4;
 
+// Cap on individual-card rendering: an all-accounts / all-time search can resolve
+// tens of thousands of burns, and building a DOM node (plus image) per individual
+// card freezes the page. Beyond this threshold the grid falls back to the collapsed
+// "Unique Cards" view only.
+const MAX_INDIVIDUAL_CARDS = 5000;
+
 // Build the "please support the photographer" tooltip text from the beneficiaries
 // map (loaded from cards-config.json into api.beneficiaries).
 function beneficiaryTip(api, rarity) {
@@ -171,6 +177,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const summaryLabel = document.getElementById('portfolio-summary-label');
     const summaryMeta = document.getElementById('portfolio-summary-meta');
     const scopeAllAccounts = document.getElementById('scope-all-accounts');
+    const viewLimitNote = document.getElementById('view-limit-note');
 
     // Single "All accounts" toggle: when on, the username is optional and the page
     // shows the site-wide summary. The field stays visible so a name can still be
@@ -459,6 +466,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                 return { isPlaceholder: false, species: m.card.species, cls: m.card.class, rarity, image_url: m.card.image_url, is_generic: m.card.is_generic, reproduction: m.card.reproduction, generation: m.card.generation, photo_credit: m.card.photo_credit, account: m.account, serial: m.serial, timestamp: m.timestamp, trx_id: m.trx_id, generic_reason: m.generic_reason || null, card_id: m.card.card_id };
             };
             const displayCards = wonCards.map(normalizeCard);
+            // Number of individual cards the "All Cards" view would render. Above the
+            // cap, force the collapsed "Unique Cards" view to keep the page responsive.
+            const totalCardCount = displayCards.length;
+            const forceUnique = totalCardCount > MAX_INDIVIDUAL_CARDS;
 
             const searchFilters = document.getElementById('search-filters');
             const viewToggle = document.getElementById('view-toggle');
@@ -475,10 +486,22 @@ document.addEventListener('DOMContentLoaded', async () => {
             // the grid while the button still shows "Unique Cards" highlighted.
             const activeViewBtn = viewToggle.querySelector('.view-btn.active');
             const state = {
-                view: activeViewBtn ? activeViewBtn.dataset.view : 'all',
+                view: forceUnique ? 'unique' : (activeViewBtn ? activeViewBtn.dataset.view : 'all'),
                 species: '', cls: '', rarity: '', generation: '',
                 sortKey: 'serial', sortDir: 'desc'
             };
+
+            // Over the individual-card cap: hide the All Cards button, activate the
+            // Unique Cards view, and explain why individual cards aren't shown.
+            if (forceUnique) {
+                const allViewBtn = viewToggle.querySelector('.view-btn[data-view="all"]');
+                if (allViewBtn) { allViewBtn.disabled = true; allViewBtn.style.display = 'none'; }
+                viewToggle.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active', b.dataset.view === 'unique'));
+                if (viewLimitNote) {
+                    viewLimitNote.style.display = '';
+                    viewLimitNote.textContent = `${totalCardCount.toLocaleString()} cards collected — individual cards are hidden to keep the page responsive; showing Unique Cards only.`;
+                }
+            }
 
             // Serial sort is available in both the all-cards and unique views, so
             // there is no special-casing to apply when restoring the active view.
@@ -615,6 +638,7 @@ const verifyBadge = (c) => `<span class="verify-badge" title="Hash: ${c.trx_id}"
             };
 
             const renderGrid = () => {
+                if (forceUnique) state.view = 'unique';
                 const filtered = getFilteredCards();
                 grid.innerHTML = '';
                 if (filtered.length === 0) {
@@ -672,6 +696,7 @@ const verifyBadge = (c) => `<span class="verify-badge" title="Hash: ${c.trx_id}"
             viewToggle.addEventListener('click', (e) => {
                 const btn = e.target.closest('button[data-view]');
                 if (!btn) return;
+                if (forceUnique && btn.dataset.view === 'all') return;
                 state.view = btn.dataset.view;
                 viewToggle.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active', b === btn));
 

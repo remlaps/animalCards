@@ -69,6 +69,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Portfolio Search no longer leaves the previous search's filter toolbar and a
   stale "Download [unique] (N)" button count visible after a search returns no
   cards.
+- Portfolio Search caps individual-card rendering at 5,000 cards: when a search
+  resolves more than that (e.g. All accounts + All Time), the grid shows the
+  collapsed Unique Cards view only, hides the All Cards button, and displays a
+  note explaining why — preventing the page from freezing while rendering tens of
+  thousands of cards.
 
 ## [1.0.0] - 2026-12-20
 
