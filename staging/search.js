@@ -42,6 +42,118 @@ async function mapWithConcurrency(items, concurrency, fn) {
     return results;
 }
 
+// Group resolved card mints into summary rows keyed by class + species + rarity +
+// generation. Includes placeholders ('none') and generic cards (broken out by
+// their individual slot rarity). Shared by the per-account and all-accounts
+// summaries so both produce an identical table.
+function buildSummaryRows(mints) {
+    const map = new Map();
+    for (const m of mints) {
+        let label, cls, rarity, generation;
+        if (m.status === 'none') {
+            // Placeholder — no card released yet for this class/rarity slot.
+            label = `${m.className} — placeholder`;
+            cls = m.className;
+            rarity = m.rarity;
+            generation = '';
+        } else {
+            label = m.card.species;
+            cls = m.card.class;
+            rarity = m.status === 'generic' ? m.rarity : m.card.rarity;
+            generation = m.card.generation || '';
+        }
+        // Different generations of the same species are distinct cards.
+        const key = `${cls}|${label}|${rarity}|${generation}`;
+        if (!map.has(key)) {
+            map.set(key, { label, cls, rarity, generation, count: 0 });
+        }
+        map.get(key).count++;
+    }
+    return Array.from(map.values());
+}
+
+// Sortable summary-table configuration + rarity ordering (shared by the
+// per-account and all-accounts summaries so both render an identical table).
+const SUMMARY_COLUMNS = [
+    { key: 'label', label: 'Species', type: 'string' },
+    { key: 'cls', label: 'Class', type: 'string' },
+    { key: 'generation', label: 'Generation', type: 'string' },
+    { key: 'rarity', label: 'Rarity', type: 'rarity' },
+    { key: 'count', label: 'Count', type: 'number' }
+];
+const SUMMARY_RARITY_RANK = { Common: 0, Rare: 1, Epic: 2, Legendary: 3, Mythic: 4 };
+
+// Render the summary table into `container`, with click-to-sort headers. `rows`
+// are { label, cls, generation, rarity, count } rows from buildSummaryRows().
+function renderSummaryTable(container, rows) {
+    let sortKey = 'rarity';
+    let sortDir = 'desc';
+
+    const compare = (a, b) => {
+        const col = SUMMARY_COLUMNS.find(c => c.key === sortKey);
+        let val;
+        if (col.type === 'rarity') {
+            val = (SUMMARY_RARITY_RANK[a[sortKey]] ?? -1) - (SUMMARY_RARITY_RANK[b[sortKey]] ?? -1);
+        } else if (col.type === 'number') {
+            val = a[sortKey] - b[sortKey];
+        } else {
+            val = String(a[sortKey] ?? '').localeCompare(String(b[sortKey] ?? ''));
+        }
+        return sortDir === 'asc' ? val : -val;
+    };
+
+    const draw = () => {
+        const list = rows || [];
+        const totalCards = list.reduce((sum, r) => sum + r.count, 0);
+        const sorted = [...list].sort((a, b) => {
+            const v = compare(a, b);
+            if (v !== 0) return v;
+            return (SUMMARY_RARITY_RANK[b.rarity] ?? -1) - (SUMMARY_RARITY_RANK[a.rarity] ?? -1) || b.count - a.count;
+        });
+        const arrow = sortDir === 'asc' ? ' ▲' : ' ▼';
+        container.innerHTML = `
+                <div style="overflow-x: auto;">
+                    <table style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+                        <thead>
+                            <tr style="text-align: left; border-bottom: 2px solid var(--text-secondary, #888);">
+                                ${SUMMARY_COLUMNS.map(col => `
+                                    <th data-sort="${col.key}" style="padding: 0.5rem 0.75rem; cursor: pointer; user-select: none; ${col.key === 'count' ? 'text-align: right;' : ''}">
+                                        ${col.label}${sortKey === col.key ? arrow : ''}
+                                    </th>`).join('')}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${sorted.map(r => `
+                                <tr style="border-bottom: 1px solid var(--border-color, rgba(128,128,128,0.15));">
+                                    <td style="padding: 0.5rem 0.75rem; font-weight: 600;">${r.label}</td>
+                                    <td style="padding: 0.5rem 0.75rem;">${r.cls}</td>
+                                    <td style="padding: 0.5rem 0.75rem;">${r.generation || ''}</td>
+                                    <td style="padding: 0.5rem 0.75rem;">${r.rarity || ''}</td>
+                                    <td style="padding: 0.5rem 0.75rem; text-align: right;">${r.count}</td>
+                                </tr>`).join('')}
+                            <tr style="border-top: 2px solid var(--text-secondary, #888); font-weight: 700;">
+                                <td style="padding: 0.5rem 0.75rem;" colspan="4">Total</td>
+                                <td style="padding: 0.5rem 0.75rem; text-align: right;">${totalCards}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>`;
+        container.querySelectorAll('th[data-sort]').forEach(th => {
+            th.addEventListener('click', () => {
+                const key = th.dataset.sort;
+                if (sortKey === key) {
+                    sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+                } else {
+                    sortKey = key;
+                    sortDir = (key === 'rarity' || key === 'count') ? 'desc' : 'asc';
+                }
+                draw();
+            });
+        });
+    };
+    draw();
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
     const searchForm = document.getElementById('search-form');
     const accountInput = document.getElementById('account-input');
@@ -56,6 +168,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     const loadingProgress = document.getElementById('loading-progress');
     const loadingError = document.getElementById('loading-error');
     const loadingSpinner = document.querySelector('#loading .spinner');
+    const summaryLabel = document.getElementById('portfolio-summary-label');
+    const summaryMeta = document.getElementById('portfolio-summary-meta');
+    const scopeAllAccounts = document.getElementById('scope-all-accounts');
+
+    // Single "All accounts" toggle: when on, the username is optional and the page
+    // shows the site-wide summary. The field stays visible so a name can still be
+    // entered for a later this-account search.
+    const applyScopeUI = () => {
+        if (accountInput) accountInput.required = !(scopeAllAccounts && scopeAllAccounts.checked);
+    };
+    if (scopeAllAccounts) scopeAllAccounts.addEventListener('change', applyScopeUI);
+    applyScopeUI();
 
     let lastAccount = '';
     const downloadAllBtn = document.getElementById('download-all');
@@ -105,15 +229,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     searchForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         
-        const account = accountInput.value.trim().toLowerCase();
-        if (!account) return;
-        lastAccount = account;
-
+        const rawAccount = accountInput.value.trim().toLowerCase();
         const timeConstraint = parseInt(timeFilter.value, 10);
+        const allAccounts = !!(scopeAllAccounts && scopeAllAccounts.checked);
+        const account = allAccounts ? null : rawAccount;
+
+        // "All accounts" needs no username; single-account search requires one.
+        if (!allAccounts && !rawAccount) return;
+        lastAccount = allAccounts ? 'all-accounts' : rawAccount;
         
         loading.style.display = 'flex';
         content.style.display = 'none';
+        grid.style.display = '';
         grid.innerHTML = '';
+        header.style.display = '';
+        stats.style.display = '';
 
         // Reset the loader out of any previous error/run so a retry shows
         // fresh progress instead of instantly re-displaying the old failure.
@@ -129,13 +259,14 @@ document.addEventListener('DOMContentLoaded', async () => {
                 await api.loadConfig();
             }
 
-            // Fetch the account's creation time so we never scan further back than
-            // the account could have existed. Older of the two bounds wins.
-            const accounts = await api.getAccounts([account]);
-            const createdMs = accounts && accounts[0] ? new Date(accounts[0].created + "Z").getTime() : 0;
-
+            // Single-account mode caps the scan at the account's creation time;
+            // "all accounts" scans the full selected timeframe.
             let earliestTimeMs = timeConstraint ? Date.now() - timeConstraint : 0;
-            if (createdMs > earliestTimeMs) earliestTimeMs = createdMs;
+            if (!allAccounts) {
+                const accounts = await api.getAccounts([account]);
+                const createdMs = accounts && accounts[0] ? new Date(accounts[0].created + "Z").getTime() : 0;
+                if (createdMs > earliestTimeMs) earliestTimeMs = createdMs;
+            }
 
             // 1) Fetch the null-account history once. Each history item natively carries its
             //    block number and transaction id, so we skip SDS block estimation and
@@ -173,8 +304,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                 allBurns.push({ account: from, block: item.block, asset, amount: val, trxId: item.trx_id, trxInBlock: item.trx_in_block });
 
-                // Record the searched account's own burns for the stats line.
-                if (from === account) {
+                // Single-account: record only the searched account's burns.
+                // All accounts: record every burn in scope.
+                if (allAccounts || from === account) {
                     transfers.push({
                         from,
                         to: op[1].to,
@@ -205,7 +337,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const awardBlocks = Object.keys(transfersByBlock).map(Number).sort((a, b) => b - a); // Newest first
 
             let processed = 0;
-            loadingStatus.textContent = 'Resolving your burn cards...';
+            loadingStatus.textContent = allAccounts ? 'Resolving burn cards...' : 'Resolving your burn cards...';
             loadingProgress.textContent = `Checked 0 of ${awardBlocks.length.toLocaleString()} burn blocks`;
 
             async function processBlock(blockNum) {
@@ -215,7 +347,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 // The engine decides who receives a card and who is downgraded, per the
                 // config's award_mode.
                 const awards = CardResolver.deriveBurnAwards(
-                    myBurns.map(t => ({ account: account, block: blockNum, asset: t.unit, amount: t.amount, trxId: t.trx_id, trxInBlock: t.trx_in_block })),
+                    myBurns.map(t => ({ account: t.from, block: blockNum, asset: t.unit, amount: t.amount, trxId: t.trx_id, trxInBlock: t.trx_in_block })),
                     { mode: getAwardMode() },
                     burnWinners
                 );
@@ -243,7 +375,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 for (const a of awards) {
                     const resolved = await api.resolveCardForBlock(a.serial, a.trxId, { winningBurnAmount: a.amount, downgrade: a.downgrade });
                     found.push({
-                        account: account,
+                        account: a.account,
                         status: resolved.status,
                         className: resolved.className,
                         rarity: resolved.rarity,
@@ -271,112 +403,18 @@ document.addEventListener('DOMContentLoaded', async () => {
             const perBlockCards = await mapWithConcurrency(awardBlocks, BLOCK_CONCURRENCY, tickingProcessBlock);
             const wonCards = perBlockCards.flat();
 
-            header.textContent = `Portfolio for @${account}`;
+            header.textContent = allAccounts ? 'Collected Cards — All Accounts' : `Portfolio for @${account}`;
             const cardsCollected = wonCards.filter(m => m.status !== 'none').length;
-            stats.innerHTML = `Burned: <strong>${totalSteem.toFixed(3)} STEEM</strong>, <strong>${totalSbd.toFixed(3)} SBD</strong> in <strong>${burnTransactionCount}</strong> transaction${burnTransactionCount === 1 ? '' : 's'} | Cards Collected: <strong>${cardsCollected}</strong>`;
+            stats.innerHTML = `Burned${allAccounts ? ' (all accounts)' : ''}: <strong>${totalSteem.toFixed(3)} STEEM</strong>, <strong>${totalSbd.toFixed(3)} SBD</strong> in <strong>${burnTransactionCount}</strong> transaction${burnTransactionCount === 1 ? '' : 's'} | Cards Collected: <strong>${cardsCollected}</strong>`;
 
-            // Build summary breakout by species & rarity (includes placeholders & generic cards).
-            // Generic cards are broken out by their individual slot rarity, so a
-            // "Generic Bird" that won Common, Rare, and Mythic slots shows as 3 rows.
-            const rarityRank = { Common: 0, Rare: 1, Epic: 2, Legendary: 3, Mythic: 4 };
-            const summaryMap = new Map();
-            for (const m of wonCards) {
-                let label, cls, rarity, generation;
-                if (m.status === 'none') {
-                    // Placeholder — no card released yet for this class/rarity slot.
-                    label = `${m.className} — placeholder`;
-                    cls = m.className;
-                    rarity = m.rarity;
-                    generation = '';
-                } else {
-                    label = m.card.species;
-                    cls = m.card.class;
-                    rarity = m.status === 'generic' ? m.rarity : m.card.rarity;
-                    generation = m.card.generation || '';
-                }
-                // Different generations of the same species are distinct cards.
-                const key = `${cls}|${label}|${rarity}|${generation}`;
-                if (!summaryMap.has(key)) {
-                    summaryMap.set(key, { label, cls, rarity, generation, count: 0 });
-                }
-                summaryMap.get(key).count++;
-            }
-            const summaryRows = Array.from(summaryMap.values());
-
-            // Sortable column configuration.
-            const summaryColumns = [
-                { key: 'label', label: 'Species', type: 'string' },
-                { key: 'cls', label: 'Class', type: 'string' },
-                { key: 'generation', label: 'Generation', type: 'string' },
-                { key: 'rarity', label: 'Rarity', type: 'rarity' },
-                { key: 'count', label: 'Count', type: 'number' }
-            ];
-            let summarySortKey = 'rarity';
-            let summarySortDir = 'desc';
-
-            const compareSummary = (a, b, key, dir) => {
-                const col = summaryColumns.find(c => c.key === key);
-                let val;
-                if (col.type === 'rarity') {
-                    val = (rarityRank[a[key]] ?? -1) - (rarityRank[b[key]] ?? -1);
-                } else if (col.type === 'number') {
-                    val = a[key] - b[key];
-                } else {
-                    val = String(a[key] ?? '').localeCompare(String(b[key] ?? ''));
-                }
-                return dir === 'asc' ? val : -val;
-            };
-
-            const renderSummary = () => {
-                // Respect the generation filter (species/class/rarity stay grid-only).
-                const visibleRows = state.generation ? summaryRows.filter(r => r.generation === state.generation) : summaryRows;
-                const totalCards = visibleRows.reduce((sum, r) => sum + r.count, 0);
-                const sorted = [...visibleRows].sort((a, b) => {
-                    const v = compareSummary(a, b, summarySortKey, summarySortDir);
-                    if (v !== 0) return v;
-                    // Stable tie-break: rarity desc, then count desc.
-                    return (rarityRank[b.rarity] ?? -1) - (rarityRank[a.rarity] ?? -1) || b.count - a.count;
-                });
-                const arrow = summarySortDir === 'asc' ? ' ▲' : ' ▼';
-                summaryContainer.innerHTML = `
-                <div style="overflow-x: auto;">
-                    <table style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
-                        <thead>
-                            <tr style="text-align: left; border-bottom: 2px solid var(--text-secondary, #888);">
-                                ${summaryColumns.map(col => `
-                                    <th data-sort="${col.key}" style="padding: 0.5rem 0.75rem; cursor: pointer; user-select: none; ${col.key === 'count' ? 'text-align: right;' : ''}">
-                                        ${col.label}${summarySortKey === col.key ? arrow : ''}
-                                    </th>`).join('')}
-                            </tr>
-                        </thead>
-                        <tbody>
-                            ${sorted.map(r => `
-                                <tr style="border-bottom: 1px solid var(--border-color, rgba(128,128,128,0.15));">
-                                    <td style="padding: 0.5rem 0.75rem; font-weight: 600;">${r.label}</td>
-                                    <td style="padding: 0.5rem 0.75rem;">${r.cls}</td>
-                                    <td style="padding: 0.5rem 0.75rem;">${r.generation || ''}</td>
-                                    <td style="padding: 0.5rem 0.75rem;">${r.rarity || ''}</td>
-                                    <td style="padding: 0.5rem 0.75rem; text-align: right;">${r.count}</td>
-                                </tr>`).join('')}
-                            <tr style="border-top: 2px solid var(--text-secondary, #888); font-weight: 700;">
-                                <td style="padding: 0.5rem 0.75rem;" colspan="4">Total</td>
-                                <td style="padding: 0.5rem 0.75rem; text-align: right;">${totalCards}</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>`;
-                summaryContainer.querySelectorAll('th[data-sort]').forEach(th => {
-                    th.addEventListener('click', () => {
-                        const key = th.dataset.sort;
-                        if (summarySortKey === key) {
-                            summarySortDir = summarySortDir === 'asc' ? 'desc' : 'asc';
-                        } else {
-                            summarySortKey = key;
-                            summarySortDir = (key === 'rarity' || key === 'count') ? 'desc' : 'asc';
-                        }
-                        renderSummary();
-                    });
-                });
+            // Build the account summary (identical table renderer shared with the
+            // all-accounts view). The generation filter is applied at render time.
+            const accountSummaryRows = buildSummaryRows(wonCards);
+            const renderAccountSummary = () => {
+                const rows = state.generation
+                    ? accountSummaryRows.filter(r => r.generation === state.generation)
+                    : accountSummaryRows;
+                renderSummaryTable(summaryContainer, rows);
             };
 
 // --- Grid view: toggle (all/unique), filters, and sort ---
@@ -616,7 +654,7 @@ const verifyBadge = (c) => `<span class="verify-badge" title="Hash: ${c.trx_id}"
             filterSpecies.addEventListener('change', () => { state.species = filterSpecies.value; renderGrid(); });
             filterClass.addEventListener('change', () => { state.cls = filterClass.value; renderGrid(); });
             filterRarity.addEventListener('change', () => { state.rarity = filterRarity.value; renderGrid(); });
-            filterGeneration.addEventListener('change', () => { state.generation = filterGeneration.value; renderGrid(); renderSummary(); });
+            filterGeneration.addEventListener('change', () => { state.generation = filterGeneration.value; renderGrid(); renderAccountSummary(); });
             sortBy.addEventListener('change', () => { state.sortKey = sortBy.value; renderGrid(); });
             sortDirBtn.addEventListener('click', () => {
                 state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
@@ -634,15 +672,26 @@ const verifyBadge = (c) => `<span class="verify-badge" title="Hash: ${c.trx_id}"
                 filterGeneration.value = '';
                 renderGrid();
             });
-            renderSummary();
+            const uniqueAccounts = new Set(transfers.map(t => t.from)).size;
+            if (summaryLabel) summaryLabel.textContent = allAccounts ? 'Collected Cards Summary — All Accounts' : 'Collected Cards Summary';
+            if (summaryMeta) {
+                if (allAccounts) {
+                    summaryMeta.style.display = '';
+                    summaryMeta.textContent = `${uniqueAccounts.toLocaleString()} unique account${uniqueAccounts === 1 ? '' : 's'} collected cards in this timeframe`;
+                } else {
+                    summaryMeta.style.display = 'none';
+                    summaryMeta.textContent = '';
+                }
+            }
 
             if (wonCards.length === 0) {
                 summaryContainer.innerHTML = '';
-                grid.innerHTML = '<p class="status-message" style="grid-column: 1/-1;">No cards found for this account in the selected timeframe.</p>';
+                grid.innerHTML = `<p class="status-message" style="grid-column: 1/-1;">No cards found ${allAccounts ? 'in the selected timeframe' : 'for this account in the selected timeframe'}.</p>`;
             } else {
                 viewToggle.style.display = 'flex';
                 searchFilters.style.display = 'flex';
                 renderGrid();
+                renderAccountSummary();
             }
 
             loading.style.display = 'none';
@@ -657,7 +706,7 @@ const verifyBadge = (c) => `<span class="verify-badge" title="Hash: ${c.trx_id}"
             loadingStatus.style.display = 'none';
             loadingProgress.style.display = 'none';
             loadingError.style.display = 'block';
-            loadingError.textContent = `Error searching account: ${error.message}`;
+            loadingError.textContent = `Error searching ${allAccounts ? 'all accounts' : 'account'}: ${error.message}`;
         }
     });
 });

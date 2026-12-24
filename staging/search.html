@@ -66,6 +66,11 @@
                     <option value="0">All Time (Slow)</option>
                 </select>
 
+                <label class="store-images-toggle" title="Summarize cards across every account instead of a single portfolio">
+                    <input type="checkbox" id="scope-all-accounts">
+                    All accounts
+                </label>
+
                 <button type="submit" class="btn btn-primary" style="padding: 0.75rem 1.5rem;">Search</button>
             </form>
 
@@ -87,7 +92,8 @@
             <p id="portfolio-stats" style="color: var(--text-secondary); margin-bottom: 1.5rem;"></p>
 
             <details id="portfolio-summary-wrapper" style="margin-bottom: 1.5rem;" open>
-                <summary style="font-family: 'Outfit', sans-serif; font-size: 1.1rem; cursor: pointer; user-select: none; color: var(--text-primary); padding: 0.25rem 0; margin-bottom: 0.5rem;">Collected Cards Summary</summary>
+                <summary id="portfolio-summary-label" style="font-family: 'Outfit', sans-serif; font-size: 1.1rem; cursor: pointer; user-select: none; color: var(--text-primary); padding: 0.25rem 0; margin-bottom: 0.5rem;">Collected Cards Summary</summary>
+                <p id="portfolio-summary-meta" style="color: var(--text-secondary); font-size: 0.85rem; margin: 0 0 0.5rem;"></p>
                 <div id="portfolio-summary">
                     <!-- Summary table populated via JS -->
                 </div>
@@ -151,7 +157,7 @@
     <script src="vendor/html-to-image.js?v=1"></script>
     <script src="vendor/jszip.min.js?v=1"></script>
     <script src="card-export.js?v=16"></script>
-    <script src="search.js?v=39"></script>
+    <script src="search.js?v=40"></script>
     <script src="vaas.js?v=6"></script>
     <script>
         // Drop-in VAAS widget — adopts animalCards' glass design tokens.
