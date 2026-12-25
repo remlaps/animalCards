@@ -1,0 +1,40 @@
+# Guard staging against preview-only test configuration.
+#
+# The `preview` branch is allowed to lower block numbers ("dummy blocks") so
+# un-launched eras/cards can be tested on GitHub Pages. That branch must NEVER
+# be merged into `staging`; content is promoted via a chore branch that restores
+# the real block numbers. As a safety net, the preview branch sets
+# `"preview_dummy_blocks": true` in cards-config.json and this workflow fails any
+# push / PR into `staging` that still carries that marker.
+#
+# See docs / the branch workflow notes: preview = dummy blocks, staging = real.
+
+name: Guard staging config
+
+on:
+  push:
+    branches:
+      - staging
+  pull_request:
+    branches:
+      - staging
+
+jobs:
+  reject-preview-dummy-blocks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Fail if cards-config.json carries the preview marker
+        run: |
+          node -e "
+            const cfg = require('./cards-config.json');
+            if (cfg.preview_dummy_blocks) {
+              console.error('cards-config.json carries preview_dummy_blocks=true.');
+              console.error('This is preview-only test config (dummy block numbers) and must not be in staging.');
+              console.error('Promote the work through a chore branch that restores the real block numbers.');
+              process.exit(1);
+            }
+            console.log('cards-config.json is clean (no preview dummy blocks).');
+          "

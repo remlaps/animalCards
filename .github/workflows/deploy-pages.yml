@@ -2,6 +2,7 @@
 #
 #   master              -> https://remlaps.github.io/animalCards/             (production)
 #   <listed branch>     -> https://remlaps.github.io/animalCards/<branch>/    (preview)
+#   preview             -> https://remlaps.github.io/animalCards/preview/     (dummy-block test)
 #
 # A preview is a full copy of that branch (including its own cards-config.json),
 # so it resolves cards with the branch's test configuration while production keeps
@@ -22,6 +23,7 @@ on:
       - master
       - new-cards-for-2026Q4
       - staging
+      - preview
       # - 'new-cards-*'      # uncomment to preview every new-cards branch
   workflow_dispatch:
 
