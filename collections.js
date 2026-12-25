@@ -29,6 +29,10 @@ function slugify(str) {
     return String(str == null ? '' : str).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 }
 
+// The "2026Q4" batch of cards that launched at this block (card_id 71-118).
+// The Collections page groups them into the "Christmas Cards" collection.
+const CHRISTMAS_LAUNCH_BLOCK = 112493991;
+
 document.addEventListener('DOMContentLoaded', async () => {
     const form = document.getElementById('collections-form');
     const accountInput = document.getElementById('account-input');
@@ -43,6 +47,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const rarityContainer = document.getElementById('rarity-collections');
     const classContainer = document.getElementById('class-collections');
     const deckContainer = document.getElementById('deck-collection');
+    const christmasCollection = document.getElementById('christmas-collection');
     const generationSelect = document.getElementById('collection-generation');
 
     renderDifficultyDashboard();
@@ -68,7 +73,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
-    [rarityContainer, classContainer, deckContainer].forEach(function (container) {
+    [rarityContainer, classContainer, deckContainer, christmasCollection].forEach(function (container) {
         container.addEventListener('click', function (e) {
             const btn = e.target && e.target.closest ? e.target.closest('[data-coll-download]') : null;
             if (!btn) return;
@@ -205,6 +210,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         const countsEl = document.getElementById('collection-counts');
         if (countsEl) {
             countsEl.innerHTML = (genName || 'All Generations') + ' — Cards collected: <strong>' + scopedTotal + '</strong> total &middot; <strong>' + scopedUnique + '</strong> unique';
+        }
+        // Christmas Cards — the batch that launched at block #112493991. Follows
+        // the generation filter like every other collection on the page.
+        if (christmasCollection) {
+            const christmasCards = allDeckCards.filter(c => c.start_block === CHRISTMAS_LAUNCH_BLOCK);
+            christmasCollection.innerHTML = christmasCards.length
+                ? renderCollectionCard('Christmas Cards', christmasCards.length, lastOwned.ownedCardIds, christmasCards, 'fill-Christmas')
+                : '<div class="coll-empty">No Christmas cards in this generation.</div>';
         }
         deckContainer.innerHTML = renderCollectionCard('All Cards', allDeckCards.length, lastOwned.ownedCardIds, allDeckCards, 'fill-Deck');
 
