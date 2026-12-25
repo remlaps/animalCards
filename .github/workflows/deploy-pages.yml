@@ -21,7 +21,6 @@ on:
   push:
     branches:
       - master
-      - new-cards-for-2026Q4
       - staging
       - preview
       # - 'new-cards-*'      # uncomment to preview every new-cards branch
