@@ -18,3 +18,47 @@
     - For example, it doesn't make sense to describe a fix for a bug that appearned and disappeared in the same coding cycle but didn't exist at the time of the previous commit/push.
   2. Include an entry that it was committed by Cline, on behalf of the git account owner.
 
+## Branch workflow (master / staging / preview)
+
+Branches and what they may contain:
+
+- `master` — production (`/animalCards/`). **Real block numbers only.** Updated only by
+  merging `staging` (the account owner's PR); never receives `preview` or feature/fix
+  branches directly.
+- `staging` — GitHub Pages staging (`/animalCards/staging/`). **Real block numbers only.**
+  Receives feature/fix branches and `chore/*` branches.
+- `preview` — GitHub Pages preview (`/animalCards/preview/`). The **only** branch that may
+  carry **dummy/test block numbers**, used to see future or un-launched features
+  (generations, cards, slot layouts, rarity schedule) live before their real activation
+  block. Receives feature/fix branches for testing.
+- `feature/*`, `fix/*`, `chore/*` — short-lived branches, tested locally first.
+
+Rules:
+
+- **Dummy block numbers live ONLY on `preview`.** Never lower block numbers on `staging`
+  or `master`.
+- **Never merge `preview` into `staging`** (or `master`) — its dummy config would leak
+  test block numbers into staging.
+- **Promote preview content to `staging` through a `chore/*` branch** that eliminates the
+  dummy blocks: branch off `preview`, restore the real block numbers (e.g. `git revert`
+  the preview dummy-block commit, or put the real `generations` bounds back and remove
+  the marker), then merge that chore branch into `staging`.
+- Feature/fix branches may go into `preview` (test with dummy blocks) and/or `staging`
+  (test with real blocks). A feature that doesn't touch `cards-config.json` can be
+  merged straight into `staging`; the `chore/*` step is only needed for config exercised
+  with dummy values on `preview`.
+
+Preview implementation details:
+
+- The preview dummy-block change lowers the Retrocene→Paleocene boundary in
+  `cards-config.json` (Retrocene `end_block: 112493991`, Paleocene
+  `start_block: 112493992`) so the staged Paleocene era is live. When adding future
+  generations/cards, lower their future `start_block`/activation blocks on `preview` too,
+  and keep generation windows contiguous (no overlap) so `node validate-cards.js` stays
+  clean.
+- `preview` sets `"preview_dummy_blocks": true` in `cards-config.json`;
+  `.github/workflows/guard-staging.yml` fails a `staging` push/PR that still carries
+  that marker.
+- `.github/workflows/deploy-pages.yml` publishes `master` to the site root and
+  `staging` / `preview` to their `/animalCards/<branch>/` preview subfolders.
+
