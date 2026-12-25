@@ -566,75 +566,20 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const val = compareItems(a, b);
                 return state.sortDir === 'asc' ? val : -val;
             });
-const verifyBadge = (c) => `<span class="verify-badge" title="Hash: ${c.trx_id}">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-                        Verified
-                    </span>`;
-
-            // Per-card "Download PNG" button (added by card-export.js). Safely
-            // no-ops if the export engine failed to load for any reason.
-            const dlButton = (c) => (typeof CardExport !== 'undefined' && CardExport.downloadButton)
-                ? CardExport.downloadButton(c, { kind: 'collected' })
-                : '';
-
-
+            // Every card is built by the one shared renderer (card-export.js) so the
+            // layout and field placement match the gallery and leaderboard cards.
             const renderCardEl = (c, count, serials) => {
-                const cardEl = document.createElement('div');
-                cardEl.className = 'tribute-card';
-                cardEl.setAttribute('data-rarity', c.rarity || '');
-                if (typeof CardExport !== 'undefined' && CardExport.collectedFilename) {
-                    cardEl.setAttribute('data-export-filename', CardExport.collectedFilename(c));
-                }
-                const showCount = count > 1;
-                const serialSpan = showCount
-                    ? `<span style="font-size:0.75rem;">Serials: ${serials.join(', ')}</span>`
-                    : `<span style="font-size:0.75rem;">Serial: <strong style="color:var(--text-primary);">${c.serial}</strong></span>`;
-                const timeSpan = `<span style="font-size:0.75rem;">${formatGMT(c.timestamp)}</span>`;
-                const countSpan = showCount ? `<span style="font-size:0.75rem;">Quantity: <strong style="color:var(--text-primary);">${count}</strong></span>` : '';
-                const sexLabel = cardSexLabel(c, serials, getSexLabels());
-                const sexSpan = sexLabel ? `<span style="font-size:0.75rem; font-weight:600;">${sexLabel}</span>` : '';
-                if (c.isPlaceholder) {
-                    cardEl.innerHTML = `
-                            <div class="card-header">
-                                <h3 class="card-species pending-card-species">Card Not Released Yet</h3>
-                                <div class="card-class">${c.cls}</div>
-                                ${c.rarity ? `<div class="card-rarity">${c.rarity}</div>` : ''}
-                            </div>
-                            <div class="card-image-container pending-card-image">
-                                <span class="pending-icon">✦</span>
-                            </div>
-                            <div class="card-content">
-                                <p class="card-attribution">Winner: @${c.account}</p>
-                                <div class="card-meta">
-                                    ${countSpan}
-                                    ${showCount ? '' : serialSpan}
-                                    ${showCount ? '' : timeSpan}
-                                    ${verifyBadge(c)}
-                                </div>
-                            </div>`;
-                } else {
-                    cardEl.innerHTML = `
-                            <div class="card-header">
-                                ${c.card_id != null ? `<div class="card-number">Card #${c.card_id}</div>` : ''}
-                                <h3 class="card-species">${c.species}</h3>
-                                <div class="card-class">${c.cls}</div>
-                                <div class="card-rarity">${c.rarity}</div>
-                            </div>
-                            ${cardImageTag(c, { badge: showCount ? `<span class="card-count-badge">×${count}</span>` : '' })}
-                            <div class="card-content">
-                                ${c.is_generic ? `<p style="color: var(--text-secondary); font-size: 0.8rem; font-style: italic; margin-top: 0.25rem;">${c.generic_reason === 'below_minimum' ? 'The burn was below the minimum required for any species card this block, so no species card was issued.' : 'A specific species will be released in the future.'}</p>` : ''}
-                                <p class="card-attribution" title="${beneficiaryTip(api, c.rarity)}">Winner: @${c.account} • Generation: ${c.generation} • Photo by ${c.photo_credit}</p>
-                                <div class="card-meta">
-                                    ${countSpan}
-                                    ${sexSpan}
-                                    ${showCount ? '' : serialSpan}
-                                    ${showCount ? '' : timeSpan}
-                                    ${verifyBadge(c)}
-                                    ${dlButton(c)}
-                                </div>
-                            </div>`;
-                }
-                return cardEl;
+                return CardExport.renderCard(c, {
+                    context: 'collected',
+                    serials: serials,
+                    serial: c.serial,
+                    account: c.account,
+                    rarity: c.rarity,
+                    timestamp: c.timestamp,
+                    trxId: c.trx_id,
+                    generic_reason: c.generic_reason,
+                    isPlaceholder: c.isPlaceholder
+                });
             };
 
             const renderGrid = () => {

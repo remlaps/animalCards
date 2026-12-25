@@ -11,18 +11,6 @@ function beneficiaryTip(api, rarity) {
     return `If you blog about this card, please consider setting a beneficiary for the photographer: ${list}. (This card: ${rarity || 'Unknown'} — ${pct}%)`;
 }
 
-// Per-card "Download PNG" button (added by card-export.js). Safely no-ops if the
-// export engine failed to load for any reason.
-function dlButton(u, account) {
-    if (typeof CardExport === 'undefined' || !CardExport.downloadButton) return '';
-    return CardExport.downloadButton(u.card, {
-        kind: 'collected',
-        account: account,
-        serial: u.serials && u.serials[0],
-        cls: u.card.class
-    });
-}
-
 // Run an async fn over items with at most `concurrency` tasks in flight.
 async function mapWithConcurrency(items, concurrency, fn) {
     const results = new Array(items.length);
@@ -517,34 +505,15 @@ const weightedTotalByAccount = {};
                         : '';
                     const cardsHtml = uniqueCards.length === 0
                         ? '<p class="status-message" style="grid-column: 1/-1;">No card won in this timeframe.</p>'
-                        : uniqueCards.map(u => {
-                            const qty = u.serials.length;
-                            const countBadge = qty > 1 ? `<span class="card-count-badge">×${qty}</span>` : '';
-                            const serialOrQty = qty > 1
-                                ? `<span style="font-size:0.75rem;">Quantity: <strong style="color:var(--text-primary);">${qty}</strong></span>`
-                                : `<span style="font-size:0.75rem;">Serial: <strong style="color:var(--text-primary);">${u.serials[0]}</strong></span>`;
-                            const sexLabel = cardSexLabel(u.card, u.serials, getSexLabels());
-                            const sexSpan = sexLabel ? `<span style="font-size:0.75rem; font-weight:600;">${sexLabel}</span>` : '';
-                            return `
-                            <div class="tribute-card" data-rarity="${u.rarity || u.card.rarity || ''}">
-                                <div class="card-header">
-                                    <div class="card-number">Card #${u.card.card_id}</div>
-                                    <h3 class="card-species">${u.card.species}</h3>
-                                    <div class="card-class">${u.card.class}</div>
-                                    <div class="card-rarity">${u.rarity || u.card.rarity}</div>
-                                </div>
-                                ${cardImageTag(u.card, { badge: countBadge })}
-                                <div class="card-content">
-                                    ${u.card.is_generic ? `<p style="color: var(--text-secondary); font-size: 0.8rem; font-style: italic; margin-top: 0.25rem;">${u.generic_reason === 'below_minimum' ? 'The burn was below the minimum required for any species card this block, so no species card was issued.' : 'A specific species will be released in the future.'}</p>` : ''}
-                                    <p class="card-attribution" title="${beneficiaryTip(api, u.rarity || u.card.rarity)}">Winner: @${owner} • Generation: ${u.card.generation} • Photo by ${u.card.photo_credit}</p>
-                                    <div class="card-meta">
-                                        ${serialOrQty}
-                                        ${sexSpan}
-                                        ${dlButton(u, owner)}
-                                    </div>
-                                </div>
-                            </div>`;
-                        }).join('');
+                        : uniqueCards.map(u => CardExport.renderCard(u.card, {
+                            context: 'collected',
+                            rarity: u.rarity || u.card.rarity,
+                            account: owner,
+                            serials: u.serials,
+                            generic_reason: u.generic_reason,
+                            attributionTitle: beneficiaryTip(api, u.rarity || u.card.rarity),
+                            meta: ['serial', 'sex', 'download']
+                        }).outerHTML).join('');
 
                     return `
                         <div class="winner-section" style="margin-bottom: 2.5rem;">

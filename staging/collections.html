@@ -47,6 +47,7 @@
         .fill-Fish     { background: #06b6d4; }
         .fill-Reptile  { background: #f59e0b; }
         .fill-Deck    { background: linear-gradient(90deg, #64748b, #3b82f6, #8b5cf6, #f59e0b, #ef4444); }
+        .fill-Christmas { background: linear-gradient(90deg, #b91c1c, #16a34a); }
         .coll-card-list { font-size: 0.82rem; line-height: 1.6; }
         .coll-card-list li { padding: 0.15rem 0; }
         .coll-owned { color: var(--text-primary); }
@@ -125,6 +126,12 @@
                     <div id="streak-section" class="coll-streak-card"></div>
                     <div id="collection-counts" style="text-align:center;color:var(--text-secondary);font-size:0.9rem;margin-bottom:1.5rem;"></div>
 
+                    <h3 style="font-family: 'Outfit'; font-size: 1.4rem; margin-bottom: 1rem;">&#127876; Christmas Cards</h3>
+                    <p style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 1rem;">The 48 cards that launched on Christmas day of 2026 (block #112493991).</p>
+                    <div id="christmas-collection" class="coll-grid" style="grid-template-columns: 1fr;">
+                        <!-- Populated via JS -->
+                    </div>
+
                     <h3 style="font-family: 'Outfit'; font-size: 1.4rem; margin-bottom: 1rem;">Entire Deck</h3>
                     <p style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 1rem;">All cards in the current deck.</p>
                     <div id="deck-collection" class="coll-grid" style="grid-template-columns: 1fr;">
@@ -169,9 +176,9 @@
     <script src="blockchain-api.js?v=47"></script>
     <script src="vendor/html-to-image.js?v=1"></script>
     <script src="vendor/jszip.min.js?v=1"></script>
-    <script src="card-export.js?v=16"></script>
+    <script src="card-export.js?v=17"></script>
     <script src="generations.js?v=1"></script>
-    <script src="collections.js?v=12"></script>
+    <script src="collections.js?v=13"></script>
     <script src="vaas.js?v=6"></script>
     <script>
         VAAS.init({

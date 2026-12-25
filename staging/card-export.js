@@ -7,8 +7,11 @@
  * to a blog-ready image means snapshotting the element with html-to-image
  * (vendored in vendor/html-to-image.js). This module exposes:
  *
- *   - renderDeckCard(card)      build a catalogue card element from a raw
- *                               cards-config.json entry (deck/gallery view).
+ *   - renderCard(card, opts)    build a full card element — the single shared
+ *                               renderer used by every surface (portfolio search,
+ *                               leaderboard, gallery, collection exports) so the
+ *                               layout and field placement never drift.
+ *   - renderCollectedCard(entry) build a collected card from a resolved entry.
  *   - downloadButton(card, opts) HTML string for a per-card "PNG" button.
  *   - downloadNode(node, file)  capture a single card element to a PNG download.
  *   - downloadAll(nodes, base)  capture many cards and download them as a ZIP.
@@ -321,56 +324,208 @@
             .then(function () { return zip.generateAsync({ type: 'blob', compression: 'DEFLATE' }); })
             .then(function (blob) { downloadBlob(blob, baseName + '.zip'); });
     }
-    // Build a collected card (photo + owner + serial/quantity) from a resolved entry:
-    // { card, account, serials, timestamp, trx_id }. Mirrors the portfolio search cards.
+    // Build a collected card (owner + serial/quantity) from a resolved entry:
+    // { card, account, serials, timestamp, trx_id }. Goes through the shared
+    // renderer so exported collected cards match the on-screen cards exactly.
     function renderCollectedCard(entry) {
-        var card = entry.card || {};
-        var account = entry.account || '';
-        var serials = entry.serials || [];
+        entry = entry || {};
+        return renderCard(entry.card || {}, {
+            context: 'collected',
+            account: entry.account || '',
+            serials: entry.serials || [],
+            timestamp: entry.timestamp,
+            trxId: entry.trx_id,
+            meta: ['serial', 'sex', 'verify']
+        });
+    }
+
+    // ---- Shared card renderer -------------------------------------------------
+    // One function builds the full card DOM for every surface (portfolio search,
+    // leaderboard, gallery, collection exports) so the layout can never drift.
+    // Field placement is fixed everywhere:
+    //   header : card number, species, class, rarity (in that order)
+    //   image  : shared cardImageTag (fallback + spinner/progress + lazy loader)
+    //   content: generic note (collected), attribution line
+    //   meta   : chips in CARD_META_ORDER (serial/quantity, sex, time, verify, download)
+    // Callers only choose which fields appear, via opts.meta / opts.context.
+
+    // Canonical left-to-right meta order. Every surface shows a subset of these,
+    // always in this order, so a given field always appears in the same spot.
+    var CARD_META_ORDER = ['serial', 'sex', 'time', 'verify', 'download'];
+
+    function verifyBadgeHtml(trxId) {
+        var title = trxId ? ' title="Hash: ' + escapeHtml(trxId) + '"' : '';
+        return '<span class="verify-badge"' + title + '>' +
+            '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+            'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+            '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>' +
+            '<polyline points="22 4 12 14.01 9 11.01"></polyline></svg>' +
+            'Verified</span>';
+    }
+
+    // Build the ordered meta chips for a card. `want` lists the meta ids to
+    // include; they are always emitted in CARD_META_ORDER regardless of the
+    // order requested, and each chip is omitted when its data is unavailable.
+    function buildCardMeta(card, opts, ctx) {
+        var want = ctx.want || [];
+        function chip(id) {
+            if (id === 'serial') {
+                if (!ctx.count) return '';
+                if (ctx.count > 1) {
+                    return '<span style="font-size:0.75rem;">Quantity: <strong style="color:var(--text-primary);">' +
+                        ctx.count + '</strong></span>';
+                }
+                return '<span style="font-size:0.75rem;">Serial: <strong style="color:var(--text-primary);">' +
+                    escapeHtml(ctx.serial) + '</strong></span>';
+            }
+            if (id === 'sex') {
+                var label = (typeof cardSexLabel === 'function')
+                    ? cardSexLabel(card, ctx.serials, (typeof getSexLabels === 'function' ? getSexLabels() : null))
+                    : '';
+                return label ? '<span style="font-size:0.75rem; font-weight:600;">' + escapeHtml(label) + '</span>' : '';
+            }
+            if (id === 'time') {
+                if (ctx.count > 1) return '';   // grouped copies: one timestamp would mislead
+                var text = (typeof opts.timeText === 'string' && opts.timeText)
+                    ? opts.timeText
+                    : ((typeof formatGMT === 'function' && opts.timestamp) ? formatGMT(opts.timestamp) : '');
+                return text ? '<span style="font-size:0.75rem;">' + escapeHtml(text) + '</span>' : '';
+            }
+            if (id === 'verify') {
+                return verifyBadgeHtml(ctx.trxId);
+            }
+            if (id === 'download') {
+                if (opts.download === false) return '';
+                var kind = opts.downloadKind || (ctx.context === 'deck' ? 'deck' : 'collected');
+                var dlOpts = { kind: kind };
+                if (kind === 'collected') {
+                    dlOpts.account = ctx.account;
+                    dlOpts.serial = ctx.serial;
+                    dlOpts.cls = ctx.cls;
+                }
+                return downloadButton(card, dlOpts);
+            }
+            return '';
+        }
+        var out = [];
+        for (var i = 0; i < CARD_META_ORDER.length; i++) {
+            var id = CARD_META_ORDER[i];
+            if (want.indexOf(id) === -1) continue;
+            var html = chip(id);
+            if (html) out.push(html);
+        }
+        return out.join('');
+    }
+
+    // Build the full card element. See the field-placement note above.
+    function renderCard(card, opts) {
+        opts = opts || {};
+        card = card || {};
+        var context = opts.context || 'collected';
+        var serials = Array.isArray(opts.serials)
+            ? opts.serials.filter(function (s) { return !!s; })
+            : (opts.serial ? [opts.serial] : []);
+        var serial = opts.serial != null ? opts.serial : (serials[0] || '');
         var count = serials.length;
+        var species = card.species || 'Card';
+        var cls = card.class != null ? card.class : (card.cls || '');
+        var cardId = card.card_id != null ? card.card_id : (card.cardId != null ? card.cardId : null);
+        var rarity = opts.rarity != null ? opts.rarity : (card.rarity || '');
+        var generation = card.generation || opts.generation || '';
+        var photoCredit = card.photo_credit || opts.photo_credit || '';
+        var account = opts.account != null ? opts.account : (card.account || '');
+        var trxId = opts.trxId != null ? opts.trxId : (opts.trx_id != null ? opts.trx_id : card.trx_id);
 
         var el = document.createElement('div');
-        el.className = 'tribute-card';
-        el.setAttribute('data-rarity', card.rarity || '');
-        el.setAttribute('data-export-filename',
-            ['animalcard', account, card.class, card.species].map(slug).filter(Boolean).join('-') + '.png');
+        el.className = 'tribute-card' + (opts.extraClass ? ' ' + opts.extraClass : '');
+        el.setAttribute('data-rarity', rarity || '');
 
-        var species = escapeHtml(card.species || 'Card');
-        var initial = (String(card.species || '?').charAt(0) || '?').toUpperCase();
-        var chksumAttr = card.chksum ? ' data-chksum="' + escapeHtml(card.chksum) + '"' : '';
-        var imgTag = card.image_url
-            ? '<img data-src="' + escapeHtml(card.image_url) + '"' + chksumAttr + ' alt="' + species +
-              '" class="card-image" decoding="async" referrerpolicy="no-referrer">'
-            : '';
-        var badge = count > 1 ? '<span class="card-count-badge">&times;' + count + '</span>' : '';
-        var classLine = escapeHtml(card.class || '') + (card.rarity ? ' • ' + escapeHtml(card.rarity) : '');
-        var attribution = 'Winner: @' + escapeHtml(account) + ' • Generation: ' + escapeHtml(card.generation || '-') + ' • Photo by ' + escapeHtml(card.photo_credit || '-');
-        var metaLeft = count > 1
-            ? '<span style="font-size:0.75rem;">Quantity: <strong style="color:var(--text-primary);">' + count + '</strong></span>'
-            : '<span style="font-size:0.75rem;">Serial: <strong style="color:var(--text-primary);">' + escapeHtml(serials[0] || '') + '</strong></span>';
-        var sexLabel = (typeof cardSexLabel === 'function') ? cardSexLabel(card, serials, (typeof getSexLabels === 'function' ? getSexLabels() : null)) : '';
-        var sexSpan = sexLabel ? '<span style="font-size:0.75rem; font-weight:600;">' + escapeHtml(sexLabel) + '</span>' : '';
+        var filename = opts.filename;
+        if (!filename) {
+            filename = (context === 'deck')
+                ? deckFilename(card)
+                : collectedFilename({ account: account, cls: cls, class: cls, species: species, serial: serial });
+        }
+        if (filename) el.setAttribute('data-export-filename', filename);
+
+        var metaCtx = {
+            context: context, cls: cls, serials: serials, serial: serial,
+            count: count, account: account, trxId: trxId,
+            want: opts.meta || (context === 'deck' ? ['download'] : ['serial', 'sex', 'time', 'verify', 'download'])
+        };
+
+        // ---- Pending / not-yet-released placeholder variant ----
+        if (opts.isPlaceholder) {
+            metaCtx.want = opts.meta || ['serial', 'time', 'verify'];
+            var pMeta = buildCardMeta(card, opts, metaCtx);
+            el.innerHTML =
+                '<div class="card-header">' +
+                    '<h3 class="card-species pending-card-species">Card Not Released Yet</h3>' +
+                    '<div class="card-class">' + escapeHtml(cls) + '</div>' +
+                    (rarity ? '<div class="card-rarity">' + escapeHtml(rarity) + '</div>' : '') +
+                '</div>' +
+                '<div class="card-image-container pending-card-image"><span class="pending-icon">\u2726</span></div>' +
+                '<div class="card-content">' +
+                    '<p class="card-attribution">Winner: @' + escapeHtml(account) + '</p>' +
+                    (pMeta ? '<div class="card-meta">' + pMeta + '</div>' : '') +
+                '</div>';
+            return el;
+        }
+
+        // ---- Header (fixed order): card number, species, class, rarity ----
+        var header = '<div class="card-header">' +
+            (cardId != null ? '<div class="card-number">Card #' + escapeHtml(cardId) + '</div>' : '') +
+            '<h3 class="card-species">' + escapeHtml(species) + '</h3>' +
+            '<div class="card-class">' + escapeHtml(cls) + '</div>' +
+            (rarity ? '<div class="card-rarity">' + escapeHtml(rarity) + '</div>' : '') +
+        '</div>';
+
+        // ---- Image (shared loader) + count badge when copies are grouped ----
+        var badge = opts.badge != null
+            ? opts.badge
+            : (count > 1 ? '<span class="card-count-badge">&times;' + count + '</span>' : '');
+        var image = (typeof cardImageTag === 'function') ? cardImageTag(card, { badge: badge }) : '';
+
+        // ---- Content: generic note (collected), attribution, meta ----
+        var isGeneric = !!card.is_generic;
+        var genericReason = opts.generic_reason != null ? opts.generic_reason : card.generic_reason;
+        var noteHtml = '';
+        if (isGeneric && context !== 'deck') {
+            noteHtml = '<p style="color: var(--text-secondary); font-size: 0.8rem; font-style: italic; margin-top: 0.25rem;">' +
+                (genericReason === 'below_minimum'
+                    ? 'The burn was below the minimum required for any species card this block, so no species card was issued.'
+                    : 'A specific species will be released in the future.') +
+            '</p>';
+        }
+
+        var attributionText;
+        if (context === 'deck' && isGeneric) {
+            attributionText = 'Generic placeholder';
+        } else {
+            var parts = [];
+            if (context !== 'deck') parts.push('Winner: @' + escapeHtml(account));
+            parts.push('Generation: ' + escapeHtml(generation || '\u2014'));
+            parts.push('Photo by ' + escapeHtml(photoCredit || '\u2014'));
+            attributionText = parts.join(' \u2022 ');
+        }
+
+        var attrTitle = opts.attributionTitle;
+        if (attrTitle == null && context !== 'deck'
+            && typeof beneficiaryTip === 'function' && typeof api !== 'undefined') {
+            try { attrTitle = beneficiaryTip(api, rarity); } catch (e) { attrTitle = ''; }
+        }
+        var attribution = '<p class="card-attribution"' +
+            (attrTitle ? ' title="' + escapeHtml(attrTitle) + '"' : '') + '>' +
+            attributionText + '</p>';
+
+        var metaHtml = buildCardMeta(card, opts, metaCtx);
 
         el.innerHTML =
-            '<div class="card-image-container">' +
-                '<span class="card-image-fallback" aria-hidden="true">' + initial + '</span>' +
-                '<div class="card-image-status">' +
-                    '<span class="card-image-spinner" aria-hidden="true"></span>' +
-                    '<span class="card-image-status-text">Loading...</span>' +
-                '</div>' +
-                '<div class="card-image-progress" aria-hidden="true"><div class="card-image-progress-bar"></div></div>' +
-                imgTag + badge +
-            '</div>' +
+            header + image +
             '<div class="card-content">' +
-                '<div class="card-class">' + classLine + '</div>' +
-                '<h3 class="card-species">' + species + '</h3>' +
-                (card.is_generic ? '<p style="color: var(--text-secondary); font-size: 0.8rem; font-style: italic; margin-top: 0.25rem;">Generic placeholder</p>' : '') +
-                '<p class="card-attribution">' + attribution + '</p>' +
-                '<div class="card-meta">' +
-                    metaLeft +
-                    sexSpan +
-                    '<span class="verify-badge">Verified</span>' +
-                '</div>' +
+                noteHtml +
+                attribution +
+                (metaHtml ? '<div class="card-meta">' + metaHtml + '</div>' : '') +
             '</div>';
         return el;
     }
@@ -394,51 +549,6 @@
         return downloadAll(container.querySelectorAll('.tribute-card'), baseName, onProgress)
             .then(function () { cleanup(); })
             .catch(function (err) { cleanup(); throw err; });
-    }
-
-    // Build a catalogue card element (deck/gallery) from a raw cards-config entry.
-    function renderDeckCard(card) {
-        var el = document.createElement('div');
-        el.className = 'tribute-card deck-card';
-        el.setAttribute('data-export-filename', deckFilename(card));
-        el.setAttribute('data-rarity', card.rarity || '');
-
-        var species = escapeHtml(card.species || 'Card');
-        var initial = (String(card.species || '?').charAt(0) || '?').toUpperCase();
-        var chksumAttr = card.chksum ? ' data-chksum="' + escapeHtml(card.chksum) + '"' : '';
-        var imgTag = card.image_url
-            ? '<img data-src="' + escapeHtml(card.image_url) + '"' + chksumAttr + ' alt="' + species +
-              '" class="card-image" decoding="async" referrerpolicy="no-referrer">'
-            : '';
-        var attribution = card.is_generic
-            ? 'Generic placeholder'
-            : 'Generation: ' + escapeHtml(card.generation || '—') +
-              ' • Photo by ' + escapeHtml(card.photo_credit || '—');
-
-        el.innerHTML =
-            '<div class="card-header">' +
-                '<h3 class="card-species">' + species + '</h3>' +
-                '<div class="card-class">' + escapeHtml(card.class || '') + '</div>' +
-                (card.rarity ? '<div class="card-rarity">' + escapeHtml(card.rarity) + '</div>' : '') +
-            '</div>' +
-            '<div class="card-image-container">' +
-                '<span class="card-image-fallback" aria-hidden="true">' + initial + '</span>' +
-                '<div class="card-image-status">' +
-                    '<span class="card-image-spinner" aria-hidden="true"></span>' +
-                    '<span class="card-image-status-text">Loading…</span>' +
-                '</div>' +
-                '<div class="card-image-progress" aria-hidden="true"><div class="card-image-progress-bar"></div></div>' +
-                imgTag +
-            '</div>' +
-            '<div class="card-content">' +
-                '<p class="card-attribution">' + attribution + '</p>' +
-                '<div class="card-meta">' +
-                    '<span style="font-size:0.75rem;color:var(--text-secondary);">Card #' +
-                        escapeHtml(card.card_id) + '</span>' +
-                    downloadButton(card, { kind: 'deck' }) +
-                '</div>' +
-            '</div>';
-        return el;
     }
 
     // One delegated click handler drives every "Download PNG" button on the page.
@@ -469,7 +579,7 @@
         deckFilename: deckFilename,
         collectedFilename: collectedFilename,
         downloadButton: downloadButton,
-        renderDeckCard: renderDeckCard,
+        renderCard: renderCard,
         renderCollectedCard: renderCollectedCard,
         downloadNode: downloadNode,
         downloadAll: downloadAll,

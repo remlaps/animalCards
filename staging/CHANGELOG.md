@@ -33,6 +33,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   and showing the full card grid (filters, sort, All/Unique views), the summary
   table, and a unique-account count — in addition to the unchanged per-account
   search.
+- "Christmas Cards" collection on the Collections page: tracks the 48 cards in
+  the 2026Q4 batch (card_id 71–118, `start_block` 112493991) with the same
+  owned/total, sex breakdown, and PNG download as the rarity/class collections.
+  `collections.js` bumped to v13.
 
 ### Changed
 - `blockchain-api.js` now threads `data-chksum` onto card images and delegates
@@ -42,17 +46,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `block.asset.trxInBlock` (e.g. `112354000.0.3`) instead of the shared
   `block.asset`; the unique winner keeps `block.asset`. The draw
   (species/rarity/generation) is unchanged, so existing cards resolve identically.
-- Landing-page hero greeting reworded to "Verifiable Collectibles on the Steem
-  Blockchain" and the subtitle now says "collect" instead of "earn", so the copy
-  no longer implies the cards (whose images are stored off-chain) are immutable.
-- Site-wide terminology: user-facing copy and docs now describe cards as
-  "collected" rather than "earned" (meta/OG/Twitter descriptions, loading text,
-  card-export helpers, and docs).
+- Site-wide copy refers to cards as "collected" rather than "earned" (meta/OG/
+  Twitter descriptions, loading text, card-export helpers, and docs), and the
+  landing-page hero reads "Verifiable Collectibles on the Steem Blockchain" with
+  a "collect" subtitle — so the copy no longer implies the cards (whose images
+  are stored off-chain) are immutable.
 - README corrected to the released 2026Q4 (Retrocene) values: activation block
   `112493991` (replacing the old `110611473` test placeholder), the full batch
   range #71–#118, and the 2026Q4 table marked as a representative sample.
-- Gift-aware ownership across the site: a gift memo now re-attributes the minted
-  card to the recipient.
+- Gift-aware ownership across the site: a gift memo re-attributes the minted card
+  to the recipient.
   - Portfolio Search ("this account") shows the cards the account owns — its own
     non-gifted burns plus inbound gifts — excluding outbound gifts; the burned
     totals still reflect the account's own burns.
@@ -62,8 +65,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
     grouped by owner with a section-level "Sent by @…" note.
   - Collections owned sets include inbound gifts and exclude outbound gifts; the
     streak counts only the account's own top-burner wins.
-- `ownership.js` is loaded on the Portfolio Search, Leaderboard, and Collections
-  pages before `blockchain-api.js`.
+  - `ownership.js` is loaded before `blockchain-api.js` on the Portfolio Search,
+    Leaderboard, and Collections pages.
+- Card rendering is unified on one shared `CardExport.renderCard(card, opts)` in
+  `card-export.js` — used by Portfolio Search, the Leaderboard "Card Winners"
+  grid, the Gallery, and collection PNG exports — so field placement is identical
+  everywhere: card number, species, class, and rarity in the header (in that
+  order); attribution above the meta row; meta chips in a fixed order. Callers
+  only choose which fields to include. The Gallery's card number sits in the
+  header (matching Search/Leaderboard) rather than the meta row, and exported
+  collection cards match the on-screen cards (header, card number, shared image
+  loader). `card-export.js` bumped to v17, `search.js` to v46, `leaderboard.js`
+  to v35.
 
 ### Fixed
 - Portfolio Search no longer leaves the previous search's filter toolbar and a
