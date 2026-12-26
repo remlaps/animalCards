@@ -1407,7 +1407,7 @@
       "class": "Bird",
       "rarity": "Common",
       "slot": 7,
-      "image_url": "https://i.postimg.cc/TYWpVyRL/Black-Vulture.png",
+      "image_url": "https://i.postimg.cc/6pDjJCkF/Black-Vulture-2.png",
       "generation": "Paleocene",
       "photo_credit": "remlaps"
     },
@@ -1453,11 +1453,11 @@
     },
     {
       "card_id": 125,
-      "species": "House Sparrow",
+      "species": "House Finch",
       "class": "Bird",
       "rarity": "Common",
       "slot": 8,
-      "image_url": "https://i.postimg.cc/15j7J1f2/House-Sparrow.png",
+      "image_url": "https://i.postimg.cc/NfXdcdcJ/House-Finch.png",
       "generation": "Paleocene",
       "photo_credit": "remlaps"
     },
@@ -1467,7 +1467,7 @@
       "class": "Bird",
       "rarity": "Common",
       "slot": 4,
-      "image_url": "https://i.postimg.cc/bwjdL65f/Northern-Cardinal.png",
+      "image_url": "https://i.postimg.cc/0N4SrqGh/Northern-Cardinal-2.png",
       "generation": "Paleocene",
       "photo_credit": "remlaps"
     },
@@ -1487,7 +1487,7 @@
       "class": "Bird",
       "rarity": "Common",
       "slot": 2,
-      "image_url": "https://i.postimg.cc/qvQBvpL5/Red-Tailed-Hawk.png",
+      "image_url": "https://i.postimg.cc/bJLK13J6/Red-tailed_Hawk_2.png",
       "generation": "Paleocene",
       "photo_credit": "remlaps"
     },
@@ -1497,7 +1497,7 @@
       "class": "Bird",
       "rarity": "Common",
       "slot": 0,
-      "image_url": "https://i.postimg.cc/pLqBN7wc/Turkey-Vulture.png",
+      "image_url": "https://i.postimg.cc/x1cMQCM0/Turkey-Vulture-2.png",
       "generation": "Paleocene",
       "photo_credit": "remlaps"
     },
@@ -1617,7 +1617,7 @@
       "class": "Bird",
       "rarity": "Legendary",
       "slot": 0,
-      "image_url": "https://i.postimg.cc/TYvmpyp0/Bald-Eagle.png",
+      "image_url": "https://i.postimg.cc/1z8QM0pq/Bald-Eagle-2.png",
       "generation": "Paleocene",
       "photo_credit": "remlaps"
     },
