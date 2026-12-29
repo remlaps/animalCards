@@ -97,7 +97,7 @@ function slotRangeFor(rarity, slotCounts) {
 }
 
 // Fetch every transfer to `null` in the given block (all burners, any amount).
-// The award policy (who earns a card, who is downgraded) is then applied by the
+// The award policy (who receives a card, who is downgraded) is then applied by the
 // shared engine (card-resolver.js). Paginates the `null` account history
 // newest-first and stops once it passes the target block.
 async function fetchBlockBurns(blockNum) {
@@ -129,7 +129,7 @@ async function fetchBlockBurns(blockNum) {
 
             const parts = params.amount.split(' ');
             if (parts.length !== 2 || ASSETS.indexOf(parts[1]) === -1) continue;
-            burns.push({ account: params.from, block: blockNum, asset: parts[1], amount: parseFloat(parts[0]), trxId: item.trx_id });
+            burns.push({ account: params.from, block: blockNum, asset: parts[1], amount: parseFloat(parts[0]), trxId: item.trx_id, trxInBlock: item.trx_in_block });
         }
 
         if (gonePast) break;
@@ -239,7 +239,7 @@ async function main() {
             for (const a of assetAwards) {
                 const constraints = { rarity_min_burn: minBurns, winning_burn_amount: a.amount, downgrade: a.downgrade };
                 const resolved = await CardResolver.resolveCardForBlock(a.serial, a.trxId, config, constraints);
-                outputs.push(buildOutput(asset, a.serial, a.trxId, a.account, resolved, null, minBurns, slotCounts));
+                outputs.push(buildOutput(asset, a.displaySerial, a.trxId, a.account, resolved, null, minBurns, slotCounts));
             }
         }
     }

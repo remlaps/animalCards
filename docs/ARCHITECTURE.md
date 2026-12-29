@@ -21,6 +21,7 @@ This document describes the planned rearchitecture of the `animalCards` project 
 animalCards (single repo)
 ├── card-resolver.js       ← deterministic card-assignment algorithm   (protocol)
 ├── difficulty.js          ← RABD (rarity-adjusted burn difficulty)    (protocol)
+├── image-chksum.js        ← image checksum primitive (SHA-256 + match) (protocol)
 ├── cards-config.json      ← the entire card catalogue                 (game data)
 ├── blockchain-api.js      ← Steem RPC + config load + card thumbnails + difficulty dashboard
 ├── card-export.js         ← PNG export (html-to-image + JSZip)
@@ -31,6 +32,7 @@ animalCards (single repo)
 ├── gallery.html           ← display layer (gallery)
 ├── header.js              ← shared header
 ├── validate-cards.js      ← config sanity checker                      (dev)
+├── chksum-cards.js        ← image-integrity tool (pin/verify chksums)  (dev)
 ├── resolve-card.js        ← CLI verification tool                      (dev)
 ├── test-cards.js          ← test suite                                 (dev)
 ├── test-snapshots.json    ← resolution baselines                       (dev)
@@ -190,7 +192,7 @@ It becomes a pure display layer.
 - Strip out difficulty dashboard rendering (move it to a separate module in the game repo)
 - Keep only: Steem RPC calls, burn-winner extraction, block fetching
 
-> **Note (2026-11-25):** the **award rule** ("every burn earns a card; the unique top burner
+> **Note (2026-11-25):** the **award rule** ("every burn yields a card; the unique top burner
 > gets the full card, everyone else is downgraded one tier") currently lives in the page
 > scripts. Per [ADR 0002](./decisions/0002-award-rule-in-engine.md) it belongs in the
 > **engine**, so Phase 1 should be extended to lift it out of `search.js` / `collections.js` /
@@ -231,9 +233,11 @@ Build a second game using only `burnmax-engine`:
 |---|---|---|---|---|
 | `card-resolver.js` | 🟢 Move | — | — | `burnmax-engine` |
 | `difficulty.js` | 🟢 Move | — | — | `burnmax-engine` |
+| `image-chksum.js` | — | — | — | `animalcards-web` |
 | `cards-config.json` | — | 🟢 Move | — | `animalcards-game` |
 | `resolve-card.js` | ⚡ Update require path | 🟢 Move | — | `animalcards-game` |
 | `validate-cards.js` | — | 🟢 Move | — | `animalcards-game` |
+| `chksum-cards.js` | — | 🟢 Move | — | `animalcards-game` |
 | `test-cards.js` | ⚡ Update require path | 🟢 Move | — | `animalcards-game` |
 | `test-snapshots.json` | — | 🟢 Move | — | `animalcards-game` |
 | `blockchain-api.js` | — | 🔄 Refactor | 🔄 Refactor | `animalcards-web` |

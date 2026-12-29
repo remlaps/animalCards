@@ -489,6 +489,26 @@ window.CardImages = (function () {
         }).catch(function () { return true; });
     }
 
+    // ---- Content checksum (chksum) -----------------------------------------
+    // A card may pin the SHA-256 of its image bytes (`card.chksum`, passed to
+    // the <img> as data-chksum). The hosting URL can then change (or the image
+    // be re-hosted) without the displayed image changing: every fetched or
+    // cached blob is hashed and must match the pinned value, or it is refused.
+    // Cards without a chksum keep the original (unverified) behavior.
+    // The digest + comparison live in the shared `image-chksum.js` module — the
+    // exact same code the Node test suite exercises, so browser and tests agree.
+    // If the module is missing or the crypto primitive is unavailable (e.g. an
+    // insecure http context) we cannot verify, so we let the image through
+    // rather than break the page; production is https and always verifies.
+    function checksumMatches(blob, expected) {
+        if (!expected) return Promise.resolve(true);
+        var mod = (typeof window !== 'undefined' && window.ImageChksum) || null;
+        if (!mod || typeof mod.matches !== 'function') return Promise.resolve(true);
+        return mod.matches(blob, expected).then(function (ok) {
+            return ok === true;
+        }).catch(function () { return true; });
+    }
+
     // ---- Preference (default: on) -------------------------------------------
     function isEnabled() {
         try {
@@ -547,14 +567,14 @@ window.CardImages = (function () {
         img.classList.add('loaded');
         img.dataset.state = 'loaded';
     }
-    function markError(img) {
+    function markError(img, message) {
         markLoading(img, false);
         img.classList.remove('loaded');
         img.classList.add('card-image-error');
         var c = containerOf(img);
         if (c) {
             c.classList.add('card-image-error');
-            setStatusText(img, 'Image unavailable');
+            setStatusText(img, message || 'Image unavailable');
         }
         img.dataset.state = 'error';
     }
@@ -575,6 +595,7 @@ window.CardImages = (function () {
         if (!img || img.dataset.ciLoading === '1' || img.dataset.state === 'loaded') return;
         var url = img.getAttribute('data-src');
         if (!url) return;
+        var expectedChksum = img.getAttribute('data-chksum') || '';
         img.dataset.ciLoading = '1';
         img.removeAttribute('data-src');   // __cardImgInit must not re-queue it
         markLoading(img, true);
@@ -612,8 +633,18 @@ window.CardImages = (function () {
                     retryLater();
                     return;
                 }
-                showBlob(blob);
-                if (isEnabled()) putImage(url, blob);
+                // Verify the bytes against the card's pinned checksum (if any).
+                checksumMatches(blob, expectedChksum).then(function (okBytes) {
+                    if (!okBytes) {
+                        // Definitive: the image served at this URL is not the pinned
+                        // image. Refuse to display/cache it and evict any stale entry.
+                        if (isEnabled()) deleteImage(url);
+                        markError(img, 'Image failed verification');
+                        return;
+                    }
+                    showBlob(blob);
+                    if (isEnabled()) putImage(url, blob);
+                });
             });
         }
         function retryLater() {
@@ -691,9 +722,14 @@ window.CardImages = (function () {
                 // download) or otherwise corrupt. If it looks incomplete, evict it
                 // and re-fetch so a broken photo is never displayed or exported.
                 blobLooksComplete(blob).then(function (ok) {
-                    if (ok) { showBlob(blob); return; }
-                    deleteImage(url);
-                    networkAttempt();
+                    if (!ok) { deleteImage(url); networkAttempt(); return; }
+                    // Also confirm cached bytes still match the pinned checksum;
+                    // a wrong or stale entry is evicted and re-fetched.
+                    checksumMatches(blob, expectedChksum).then(function (okBytes) {
+                        if (okBytes) { showBlob(blob); return; }
+                        deleteImage(url);
+                        networkAttempt();
+                    });
                 });
             }).catch(function () { networkAttempt(); });
         } else {
@@ -750,15 +786,19 @@ window.__cardImgInit = function (root) {
 };
 
 // Build a card image: a species-initial fallback, a live status overlay with a
-// spinner and progress bar, and the <img> itself. Only the URL is ever taken
-// from the card, so any host works. opts.badge is optional extra HTML.
+// spinner and progress bar, and the <img> itself. Only the URL (and optional
+// pinned `chksum`) is taken from the card, so any host works; when a chksum is
+// present the loader verifies the downloaded bytes against it. opts.badge is
+// optional extra HTML.
 function cardImageTag(card, opts) {
     opts = opts || {};
     var src = (card && card.image_url) || '';
+    var chksum = (card && card.chksum) || '';
     var alt = (card && card.species) || 'Card';
     var initial = (alt.charAt(0) || '?').toUpperCase();
+    var chksumAttr = chksum ? ' data-chksum="' + escapeHtml(chksum) + '"' : '';
     var imgTag = src
-        ? '<img data-src="' + escapeHtml(src) + '" alt="' + escapeHtml(alt) + '" class="card-image" ' +
+        ? '<img data-src="' + escapeHtml(src) + '"' + chksumAttr + ' alt="' + escapeHtml(alt) + '" class="card-image" ' +
           'decoding="async" referrerpolicy="no-referrer">'
         : '';
     return '<div class="card-image-container">' +
@@ -780,8 +820,11 @@ function cardThumbTag(card, opts) {
     opts = opts || {};
     var src = (card && card.image_url) || '';
     if (!src) return '';
+    var chksum = (card && card.chksum) || '';
     var alt = (card && card.species) || 'Card';
-    return '<img data-src="' + escapeHtml(src) + '" alt="' + escapeHtml(alt) + '" class="card-thumb-img"' +
+    return '<img data-src="' + escapeHtml(src) + '"' +
+        (chksum ? ' data-chksum="' + escapeHtml(chksum) + '"' : '') +
+        ' alt="' + escapeHtml(alt) + '" class="card-thumb-img"' +
         (opts.imgStyle ? ' style="' + opts.imgStyle + '"' : '') +
         ' decoding="async" referrerpolicy="no-referrer">';
 }

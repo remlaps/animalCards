@@ -1,6 +1,6 @@
 # Animal Cards — BurnMax Card Distribution
 
-A blockchain-based leaderboard and portfolio search for wildlife cards earned through
+A blockchain-based leaderboard and portfolio search for wildlife cards collected through
 BurnMaxxing. Winners are derived deterministically from block hashes and their
 rewards are resolved to a card defined in `cards-config.json`.
 
@@ -9,13 +9,15 @@ rewards are resolved to a card defined in `cards-config.json`.
 | File | Purpose |
 |------|---------|
 | `index.html` | Landing page |
-| `search.html` / `search.js` | Look up an account's earned cards |
+| `search.html` / `search.js` | Look up an account's collected cards |
 | `leaderboard.html` / `leaderboard.js` | Top burners and the cards they won |
 | `collections.html` / `collections.js` | Account collections — BurnMaxxer streak, rarity sets, and class sets |
 | `blockchain-api.js` | STEEM API wrapper + network methods; delegates card resolution to `card-resolver.js` |
 | `card-resolver.js` | **The deterministic card-resolution algorithm** — single source of truth shared by the browser (`blockchain-api.js`) and the `resolve-card.js` CLI |
+| `image-chksum.js` | **Image checksum primitive** — SHA-256 digest + match check used to pin each card's image; shared by the browser image loader (`blockchain-api.js`) and the test suite |
 | `cards-config.json` | **The card catalogue — the only file you edit to add/change cards** |
 | `validate-cards.js` | Config sanity checker — run `node validate-cards.js` before changing cards |
+| `chksum-cards.js` | Image-integrity tool — pins each card's image `chksum` (SHA-256 of the image bytes). Run `node chksum-cards.js [--generation <name>]` to populate, `--check` to verify |
 | `resolve-card.js` | CLI to verify block/card assignments — run `node resolve-card.js <blockNumber>` |
 | `difficulty.js` | **RABD (rarity-adjusted burn difficulty)** — computes per-rarity minimum burns & cascade thresholds. Shared by the browser (`blockchain-api.js`) and `resolve-card.js` |
 | `style.css` | Shared styling |
@@ -46,13 +48,17 @@ the full API and theming guide.
 ## How Cards Are Distributed (the short version)
 
 For every winning block+asset a `serial` (e.g. `1234.0` for STEEM, `1234.1` for SBD)
-is hashed with the block hash to produce a deterministic integer. The algorithm then:
+is hashed with the block hash to produce a deterministic integer. (When several burns
+share a block+asset, the unique top burner keeps this `block.asset` serial; each
+non-winner's **display** serial appends its transaction index, e.g. `1234.0.3`, so
+loser serials are unique and visibly marked. The draw still uses `block.asset`.) The
+algorithm then:
 
 1. **Picks a class** from `class_weights` (must sum to 100).
 2. **Picks a rarity slot from a fixed pool** shared by every class. The slot counts
    come from `slot_layouts` in `cards-config.json`. The entry with the highest
    `block` that is ≤ the winning block applies, so layouts are **append-only**:
-   | Rarity | Slots @ block 0 | Slots @ 2026Q4 (block 110611473) |
+   | Rarity | Slots @ block 0 | Slots @ 2026Q4 (block 112493991) |
    |--------|-----------------|----------------------------------|
    | Common | 8 | 12 |
    | Rare | 3 | 5 |
@@ -60,13 +66,6 @@ is hashed with the block hash to produce a deterministic integer. The algorithm 
    | Legendary | 2 | 4 |
    | Mythic | 1 | 3 |
    | **Total** | **16** | **28** |
-
-   > ⚠️ **Test placeholder — do not merge as-is.** Block `110611473` is a temporary
-   > value used while developing the 2026Q4 generation. Before merging into
-   > `master`, replace it with the real activation block **both** in the 2026Q4
-   > `slot_layouts` entry's `block` and in the `start_block` of every 2026Q4
-   > card (`#71`–`#84`). Because the site resolves every block with the *current*
-   > config, shipping a placeholder block remaps what past blocks resolve to.
 
    Each slot is then **weighted by its rarity's multiplier** (`Common` 16,
    `Rare` 8, `Epic` 4, `Legendary` 2, `Mythic` 1). A Common slot is chosen 16×
@@ -149,7 +148,7 @@ A generic card now carries a `generic_reason` so the UI can tell the two kinds a
 | `generic_reason` | Meaning |
 |------------------|---------|
 | `unreleased` | A species WILL fill this slot eventually — the card is a placeholder. |
-| `below_minimum` | The burn cleared no rarity's minimum — a species card is NOT on the horizon. Burn more to earn one. |
+| `below_minimum` | The burn cleared no rarity's minimum — a species card is NOT on the horizon. Burn more to collect one. |
 
 ---
 
@@ -229,6 +228,7 @@ backward, so very old blocks may be slow.
       "start_block": null,   // inclusive; null = active from the beginning
       "end_block": null,     // inclusive; null = active forever
       "image_url": "https://...png",
+      "chksum": "<64-char lowercase hex SHA-256 of the image bytes>",  // pins the displayed image
       "is_generic": true,    // only for the per-class generic placeholder cards
       "generation": "unstable-test",
       "photo_credit": "remlaps"
@@ -254,6 +254,7 @@ this one map — no code changes needed.
 | `start_block` | ⬜ | First awardable block (inclusive). Omit/null = active from the beginning. |
 | `end_block` | ⬜ | Last awardable block (inclusive). Omit/null = active forever. |
 | `image_url` | ✅ | Card image. |
+| `chksum` | ⬜ | SHA-256 (lowercase hex) of the image bytes at `image_url`. Pins the *image* so the hosting URL can change without changing what's displayed. Populate per generation with `node chksum-cards.js --generation <name>`. |
 | `generation` | ✅ | Release batch label (e.g. `gen-1`, `gen-2`). |
 | `photo_credit` | ✅ | Photographer credit. |
 | `is_generic` | only on generic cards | `true` for the per-class placeholder card. |
@@ -277,19 +278,19 @@ that block. Current Bird **Common** cards:
 | 5 | Blue Jay | forever |
 | 6 | White-breasted Nuthatch | forever |
 | 7 | Black Vulture | forever |
-| 8 | House Sparrow | block ≥ 110611473 (test) |
-| 9 | Northern Mockingbird | block ≥ 110611473 (test) |
-| 10 | European Starling | block ≥ 110611473 (test) |
-| 11 | European Goldfinch | block ≥ 110611473 (test) |
+| 8 | House Sparrow | block ≥ 112493991 |
+| 9 | Northern Mockingbird | block ≥ 112493991 |
+| 10 | European Starling | block ≥ 112493991 |
+| 11 | European Goldfinch | block ≥ 112493991 |
 
 Every slot — filled or empty — carries the same per-slot weight **within its rarity**
 (e.g. every Common slot is weight 16). Changing one card's window never touches
 other slots, so unrelated past winners are undisturbed.
 
-### Current batch: 2026Q4 (cards #71–#84)
+### Current batch: 2026Q4 (cards #71–#118)
 
-Every card in this batch carries `start_block: 110611473` — the **test placeholder**
-flagged above — and uses the 2026Q4 layout (28 slots). Slots are per-rarity and shared
+Every card in this batch carries `start_block: 112493991` and uses the 2026Q4
+layout (28 slots). Slots are per-rarity and shared
 across classes, so two classes may occupy the same slot number.
 
 | Rarity | 2026Q4 cards (class slot) |
@@ -300,9 +301,11 @@ across classes, so two classes may occupy the same slot number.
 | Legendary | Andean Condor (Bird 2), Black Crowned Crane (Bird 3) |
 | Mythic | Harpy Eagle (Bird 1), Giant Panda (Mammal 1), Northern Bald Ibis (Bird 2) |
 
+> Sample shown — the full 2026Q4 (Retrocene) batch is cards #71–#118.
+
 The 2026Q4 layout raised Legendary from 3 to 4 slots and Mythic from 2 to 3 slots so
 that Legendary slot 3 and Mythic slot 2 became addressable; Common (12), Rare (5), and
-Epic (4) already had room. Update the placeholder block in the `slot_layouts` entry
+Epic (4) already had room. Update the activation block in the `slot_layouts` entry
 **and** in every card's `start_block` together — they must stay in sync.
 
 ### Adding a new species (fills an empty slot)
@@ -327,14 +330,17 @@ Phoebe. Run `node validate-cards.js` to catch overlapping or gapped windows for 
 ### Editing a card's display fields
 
 You may freely change `species`, `image_url`, `generation`, `photo_credit` — these do
-**not** affect determinism. Do **not** change a released card's `card_id`, `class`,
-`rarity`, or `slot` (that remaps what past winning blocks resolve to), and do **not**
-narrow an existing window.
+**not** affect determinism. Because `image_url` is checksum-pinned (see *Image integrity*),
+changing it is safe only while the bytes served still hash to the card's `chksum`; to
+change the actual picture you must update `chksum` too (an intentional act). Do **not**
+change a released card's `card_id`, `class`, `rarity`, or `slot` (that remaps what past
+winning blocks resolve to), and do **not** narrow an existing window.
 
 #### Male/Female designation (`reproduction`)
 
-Each earned card is labeled **Male** or **Female** from its serial: the block number's
-parity decides (odd block → Male, even → Female), ignoring the `.0`/`.1` asset suffix.
+Each collected card is labeled **Male** or **Female** from its serial: the block number's
+parity decides (odd block → Male, even → Female), ignoring the `.0`/`.1` asset suffix
+(and any non-winner transaction-index suffix on the display serial).
 The optional `reproduction` field on a species card controls this:
 
 | Value | Meaning |
@@ -347,6 +353,30 @@ The optional `reproduction` field on a species card controls this:
 
 Leave the field **out** for the normal case; `"sexed"` is accepted but not required.
 `validate-cards.js` rejects any other value.
+
+### Image integrity (`chksum`)
+
+Each card can pin the **content** of its image with a `chksum`: the SHA-256
+(lowercase hex) of the exact bytes served at `image_url`. The site verifies every
+downloaded or cached image against this value before displaying it, so:
+
+- **The hosting URL can change freely** (move to another host, or re-upload the same
+  file) — the card still renders as long as the bytes match.
+- **The displayed image cannot change** — if different bytes are served at the URL the
+  image is refused (and any stale cache entry is evicted).
+
+Cards without a `chksum` keep the original, unverified behavior. Populate a
+generation's checksums with:
+
+```sh
+node chksum-cards.js                      # Retrocene (default)
+node chksum-cards.js --generation Paleocene
+node chksum-cards.js --check              # re-fetch and verify stored values
+```
+
+The Retrocene set is finalized and pinned; newer generations (e.g. Paleocene) may be
+left unpinned while their photos are still being finalized — `validate-cards.js`
+reports those as an aggregated warning per generation.
 
 ### Generic cards
 
@@ -401,8 +431,11 @@ only append future milestones.
 Run `node validate-cards.js` from the repo root after *any* change to
 `cards-config.json`. It checks that `class_weights` sum to 100, `card_id`s are unique,
 rarities are valid, `slot`s are inside their rarity band, and no two cards share a
-`class + rarity + slot` with overlapping or non-contiguous generation windows. It exits
-non-zero on structural errors, making it easy to drop into CI.
+`class + rarity + slot` with overlapping or non-contiguous generation windows. It also
+validates any image `chksum` values (64-char lowercase hex SHA-256) and that cards
+sharing an `image_url` agree on their checksum, warning (per generation) about cards
+whose image has no `chksum` yet. It exits non-zero on structural errors, making it easy
+to drop into CI.
 
 ## Rules of thumb
 

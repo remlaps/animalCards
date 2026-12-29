@@ -311,6 +311,128 @@ function testGenericCards(cfg) {
     }
 }
 // ---------------------------------------------------------------------------
+// 10) Image checksum (chksum) integrity
+// ---------------------------------------------------------------------------
+function testImageChecksums(cfg) {
+    console.log('\n-- Image checksum integrity --------------------------------');
+    var cards = cfg.cards || [];
+    var CHKSUM_RE = /^[0-9a-f]{64}$/;
+    var chksumByUrl = new Map();
+    var urlConflicts = [];
+    var missingByGen = new Map();
+    var retroMissing = 0;
+    for (const c of cards) {
+        if (c.chksum != null) {
+            test('10-chksum', 'card #' + c.card_id + ' chksum is 64-char lowercase hex', function () {
+                if (typeof c.chksum !== 'string' || !CHKSUM_RE.test(c.chksum)) {
+                    throw new Error('malformed: ' + JSON.stringify(c.chksum));
+                }
+            });
+        }
+        if (c.image_url && c.chksum == null) {
+            var g = c.generation || '(no generation)';
+            missingByGen.set(g, (missingByGen.get(g) || 0) + 1);
+            if (c.generation === 'Retrocene') retroMissing++;
+        }
+        if (c.image_url && c.chksum != null) {
+            var prev = chksumByUrl.get(c.image_url);
+            if (prev && prev.chksum !== c.chksum) {
+                urlConflicts.push('#' + prev.card_id + ' vs #' + c.card_id);
+            } else if (!prev) {
+                chksumByUrl.set(c.image_url, { chksum: c.chksum, card_id: c.card_id });
+            }
+        }
+    }
+    test('10-chksum', 'cards sharing an image_url agree on chksum', function () {
+        if (urlConflicts.length) throw new Error(urlConflicts.join(', '));
+    });
+    // The Retrocene generation is finalized; every Retrocene card with an image
+    // must carry a pinned checksum. Other generations (e.g. Paleocene) may still
+    // be awaiting final photos and are reported only as a warning.
+    test('10-chksum', 'all Retrocene image cards have a chksum', function () {
+        if (retroMissing > 0) throw new Error(retroMissing + ' Retrocene card(s) missing chksum');
+    });
+    if (missingByGen.size) {
+        var parts = [];
+        missingByGen.forEach(function (n, g) { parts.push(g + ': ' + n); });
+        warn('10-chksum', 'cards with image_url but no chksum', parts.join(', '));
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 11) Image checksum module — digest + rejection logic (shared with browser)
+//     Exercises the exact code the runtime loader uses to accept/reject images.
+// ---------------------------------------------------------------------------
+async function testImageChksumModule(cfg) {
+    console.log('\n-- Image checksum module (rejection logic) ----------------');
+    var M;
+    try { M = require('./image-chksum.js'); } catch (e) {
+        test('11-chksum', 'image-chksum.js loads', function () { throw e; });
+        return;
+    }
+    var enc = new TextEncoder();
+    var abc = enc.encode('abc');
+    var abcHex = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
+    var wrongHex = abcHex.slice(0, -1) + (abcHex.slice(-1) === '0' ? '1' : '0');
+
+    var sha = null, okMatch = null, badMatch = null, unpinned = null;
+    try {
+        sha = await M.sha256Hex(abc);
+        okMatch = await M.matches(abc, abcHex);
+        badMatch = await M.matches(abc, wrongHex);
+        unpinned = await M.matches(abc, '');
+    } catch (e) { /* leave nulls -> tests fail clearly */ }
+
+    test('11-chksum', 'sha256Hex matches the known SHA-256("abc") vector', function () {
+        if (sha !== abcHex) throw new Error('got ' + sha);
+    });
+    test('11-chksum', 'matches() accepts the correct checksum', function () {
+        if (okMatch !== true) throw new Error('expected true, got ' + okMatch);
+    });
+    // The core guarantee: a mismatched checksum is REJECTED (matches -> false),
+    // which is what makes the loader refuse/evict the image.
+    test('11-chksum', 'matches() REJECTS a mismatched checksum', function () {
+        if (badMatch !== false) throw new Error('expected false (reject), got ' + badMatch);
+    });
+    test('11-chksum', 'matches() allows when nothing is pinned', function () {
+        if (unpinned !== true) throw new Error('expected true, got ' + unpinned);
+    });
+
+    // Integration (network): fetch real pinned Retrocene images and confirm the
+    // same module accepts them under their stored chksum and rejects a tampered
+    // one. Samples a few to stay fast; offline -> warn+skip, never false-fail.
+    if (typeof fetch !== 'function') {
+        warn('11-chksum', 'network integration test skipped', 'global fetch unavailable');
+        return;
+    }
+    var pinned = (cfg.cards || []).filter(function (c) {
+        return c.generation === 'Retrocene' && c.chksum && c.image_url;
+    }).slice(0, 3);
+    for (const card of pinned) {
+        var bytes = null, netErr = null;
+        try {
+            var res = await fetch(card.image_url);
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            bytes = new Uint8Array(await res.arrayBuffer());
+        } catch (e) { netErr = e; }
+        if (netErr) {
+            warn('11-chksum', 'network integration test skipped for #' + card.card_id,
+                (netErr && netErr.message) || String(netErr));
+            continue;
+        }
+        var tamperedHex = card.chksum.slice(0, -1) + (card.chksum.slice(-1) === '0' ? '1' : '0');
+        const correct = await M.matches(bytes, card.chksum);
+        const wrong = await M.matches(bytes, tamperedHex);
+        test('11-chksum', 'fetched image #' + card.card_id + ' matches its pinned chksum', function () {
+            if (correct !== true) throw new Error('expected match');
+        });
+        test('11-chksum', 'fetched image #' + card.card_id + ' is REJECTED under a wrong chksum', function () {
+            if (wrong !== false) throw new Error('expected mismatch (reject)');
+        });
+    }
+}
+
+// ---------------------------------------------------------------------------
 // 9) Generation-aware generic fallback
 //    A burn that clears no rarity minimum resolves to the generic for the
 //    block's generation: Retrocene-era -> Retrocene generic (ids 1-4),
@@ -417,6 +539,133 @@ async function testDeterminism(cfg) {
 }
 
 // ---------------------------------------------------------------------------
+// 12) Transfer/burn memo protocol — history-free pieces (parser + window + gift)
+// ---------------------------------------------------------------------------
+function testTransferProtocol(cfg) {
+    console.log('\n-- Transfer protocol (parser + activation window + gift) ---');
+    const Ownership = require('./ownership.js');
+    const G = '12-transfer-protocol';
+
+    // --- memo grammar ---
+    var g = Ownership.parseMemoIntent('ac @alice');
+    test(G, 'parse gift: "ac @alice"', function () {
+        if (!g || g.type !== 'gift' || g.account !== 'alice') throw new Error(JSON.stringify(g));
+    });
+    var t = Ownership.parseMemoIntent('ac @alice 112493991.0');
+    test(G, 'parse transfer: "ac @alice <serial>"', function () {
+        if (!t || t.type !== 'transfer' || t.account !== 'alice' || t.serial !== '112493991.0') throw new Error(JSON.stringify(t));
+    });
+    var t3 = Ownership.parseMemoIntent('ac @alice 112354000.0.3');
+    test(G, 'parse transfer with trx-suffix serial', function () {
+        if (!t3 || t3.type !== 'transfer' || t3.serial !== '112354000.0.3') throw new Error(JSON.stringify(t3));
+    });
+    var b = Ownership.parseMemoIntent('ac burn 112493991.0');
+    test(G, 'parse burn: "ac burn <serial>"', function () {
+        if (!b || b.type !== 'burn' || b.serial !== '112493991.0') throw new Error(JSON.stringify(b));
+    });
+    var ci = Ownership.parseMemoIntent('  AC   @Alice  ');
+    test(G, 'keyword + account are case-insensitive', function () {
+        if (!ci || ci.type !== 'gift' || ci.account !== 'alice') throw new Error(JSON.stringify(ci));
+    });
+    ['', 'hello world', '@remlaps/some-post', 'Targeting block number 108486823',
+     'ac', 'ac @', 'ac @x', 'ac @ab', 'ac 112493991.0'].forEach(function (m) {
+        test(G, 'unrecognized -> null: ' + JSON.stringify(m), function () {
+            if (Ownership.parseMemoIntent(m) !== null) throw new Error('expected null');
+        });
+    });
+
+    // --- per-command activation window ---
+    var win = { transfer_protocol: { schema: 1, commands: { gift: { start_block: 100, end_block: 200 } } } };
+    test(G, 'inactive before start_block', function () {
+        if (Ownership.isCommandActive('gift', 99, win) !== false) throw new Error('expected false');
+    });
+    test(G, 'active at start_block (inclusive)', function () {
+        if (Ownership.isCommandActive('gift', 100, win) !== true) throw new Error('expected true');
+    });
+    test(G, 'active at end_block (inclusive)', function () {
+        if (Ownership.isCommandActive('gift', 200, win) !== true) throw new Error('expected true');
+    });
+    test(G, 'inactive after end_block', function () {
+        if (Ownership.isCommandActive('gift', 201, win) !== false) throw new Error('expected false');
+    });
+    test(G, 'null end_block = active forever after start', function () {
+        var c = { transfer_protocol: { commands: { gift: { start_block: 100, end_block: null } } } };
+        if (Ownership.isCommandActive('gift', 99999999999, c) !== true) throw new Error('expected true');
+    });
+    test(G, 'undeclared command is inactive', function () {
+        if (Ownership.isCommandActive('transfer', 150, win) !== false) throw new Error('expected false');
+    });
+    test(G, 'missing transfer_protocol -> inactive (safe default)', function () {
+        if (Ownership.isCommandActive('gift', 150, {}) !== false) throw new Error('expected false');
+    });
+
+    // --- mint owner resolution (gift only; transfer/burn deferred) ---
+    test(G, 'gift inside window -> owner = memo account', function () {
+        var o = Ownership.resolveMintOwner('bob', 'ac @alice', 150, win);
+        if (o !== 'alice') throw new Error('got ' + o);
+    });
+    test(G, 'gift outside window -> owner = burner', function () {
+        var o = Ownership.resolveMintOwner('bob', 'ac @alice', 300, win);
+        if (o !== 'bob') throw new Error('got ' + o);
+    });
+    test(G, 'ordinary memo -> owner = burner', function () {
+        var o = Ownership.resolveMintOwner('bob', 'just a note', 150, win);
+        if (o !== 'bob') throw new Error('got ' + o);
+    });
+    test(G, 'transfer directive (deferred) -> owner = burner', function () {
+        var o = Ownership.resolveMintOwner('bob', 'ac @alice 112493991.0', 150, win);
+        if (o !== 'bob') throw new Error('got ' + o);
+    });
+    test(G, 'burn directive (deferred) -> owner = burner', function () {
+        var o = Ownership.resolveMintOwner('bob', 'ac burn 112493991.0', 150, win);
+        if (o !== 'bob') throw new Error('got ' + o);
+    });
+
+    // --- block-anchored existence check (option 3) ---
+    test(G, 'existedAt: missing created -> false', function () {
+        if (Ownership.existedAt(null, '2024-01-01T00:00:00') !== false) throw new Error('expected false');
+    });
+    test(G, 'existedAt: created before burn -> true', function () {
+        if (Ownership.existedAt('2020-01-01T00:00:00', '2024-01-01T00:00:00') !== true) throw new Error('expected true');
+    });
+    test(G, 'existedAt: created after burn -> false', function () {
+        if (Ownership.existedAt('2025-01-01T00:00:00', '2024-01-01T00:00:00') !== false) throw new Error('expected false');
+    });
+    test(G, 'existedAt: created == burn -> true', function () {
+        if (Ownership.existedAt('2024-01-01T00:00:00', '2024-01-01T00:00:00') !== true) throw new Error('expected true');
+    });
+    test(G, 'resolveMintOwnerAt: existing recipient (created before burn) -> recipient', function () {
+        var o = Ownership.resolveMintOwnerAt('bob', 'ac @alice', 150, win, '2024-01-02T00:00:00', { alice: '2024-01-01T00:00:00' });
+        if (o !== 'alice') throw new Error('got ' + o);
+    });
+    test(G, 'resolveMintOwnerAt: nonexistent recipient -> burner', function () {
+        var o = Ownership.resolveMintOwnerAt('bob', 'ac @alice', 150, win, '2024-01-02T00:00:00', {});
+        if (o !== 'bob') throw new Error('got ' + o);
+    });
+    test(G, 'resolveMintOwnerAt: recipient created after burn -> burner', function () {
+        var o = Ownership.resolveMintOwnerAt('bob', 'ac @alice', 150, win, '2024-01-01T00:00:00', { alice: '2024-06-01T00:00:00' });
+        if (o !== 'bob') throw new Error('got ' + o);
+    });
+    test(G, 'resolveMintOwnerAt: non-gift memo -> burner', function () {
+        var o = Ownership.resolveMintOwnerAt('bob', 'just a note', 150, win, '2024-01-02T00:00:00', {});
+        if (o !== 'bob') throw new Error('got ' + o);
+    });
+
+    // --- live config sanity ---
+    test(G, 'cards-config.json transfer_protocol is well-formed', function () {
+        var tp = cfg.transfer_protocol;
+        if (!tp || typeof tp !== 'object') throw new Error('missing transfer_protocol');
+        if (tp.schema != null && (!Number.isInteger(tp.schema) || tp.schema < 1)) throw new Error('bad schema');
+        if (!tp.commands || typeof tp.commands !== 'object') throw new Error('missing commands');
+        var gift = tp.commands.gift;
+        if (!gift) throw new Error('missing commands.gift');
+        if (gift.start_block != null && !Number.isInteger(gift.start_block)) throw new Error('bad gift start_block');
+        if (gift.end_block != null && !Number.isInteger(gift.end_block)) throw new Error('bad gift end_block');
+        if (gift.start_block != null && gift.end_block != null && gift.end_block < gift.start_block) throw new Error('gift end_block < start_block');
+    });
+}
+
+// ---------------------------------------------------------------------------
 // Snapshot update
 // ---------------------------------------------------------------------------
 async function updateSnapshots(cfg, snapshot) {
@@ -456,10 +705,13 @@ async function main() {
     testGenerationWindows(cfg);
     testGenerations(cfg);
     testGenericCards(cfg);
+    testImageChecksums(cfg);
+    await testImageChksumModule(cfg);
     testRABD(cfg);
     await testGenericWindow(cfg);
     await runSnapshotTests(cfg, snapshot);
     await testDeterminism(cfg);
+    testTransferProtocol(cfg);
     console.log('\n-----------------------------------------------------------------');
     console.log('Results: ' + passed + ' passed, ' + failed + ' failed, ' + warns + ' warnings');
     if (failed > 0) { console.log('\nSOME TESTS FAILED'); process.exit(1); }
