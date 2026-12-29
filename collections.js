@@ -29,6 +29,10 @@ function slugify(str) {
     return String(str == null ? '' : str).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 }
 
+// The "2026Q4" batch of cards that launched at this block (card_id 71-118).
+// The Collections page groups them into the "Christmas Cards" collection.
+const CHRISTMAS_LAUNCH_BLOCK = 112493991;
+
 document.addEventListener('DOMContentLoaded', async () => {
     const form = document.getElementById('collections-form');
     const accountInput = document.getElementById('account-input');
@@ -43,6 +47,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const rarityContainer = document.getElementById('rarity-collections');
     const classContainer = document.getElementById('class-collections');
     const deckContainer = document.getElementById('deck-collection');
+    const christmasCollection = document.getElementById('christmas-collection');
     const generationSelect = document.getElementById('collection-generation');
 
     renderDifficultyDashboard();
@@ -57,7 +62,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const baseName = 'animalCards-' + lastAccount + '-' + slugify(label);
         const orig = btn.textContent;
         btn.disabled = true;
-        CardExport.downloadEarnedCards(owned, baseName, function (done, total) {
+        CardExport.downloadCollectedCards(owned, baseName, function (done, total) {
             btn.textContent = 'Preparing ' + done + '/' + total + '...';
         }).catch(function (err) {
             console.error('animalCards export failed:', err);
@@ -68,7 +73,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
-    [rarityContainer, classContainer, deckContainer].forEach(function (container) {
+    [rarityContainer, classContainer, deckContainer, christmasCollection].forEach(function (container) {
         container.addEventListener('click', function (e) {
             const btn = e.target && e.target.closest ? e.target.closest('[data-coll-download]') : null;
             if (!btn) return;
@@ -115,9 +120,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         const ownedSerials = lastOwned.ownedSerials;
         const ownedMaleIds = lastOwned.ownedMaleIds;
         const ownedFemaleIds = lastOwned.ownedFemaleIds;
-        const earnedByCardId = lastOwned.earnedByCardId;
+        const collectedByCardId = lastOwned.collectedByCardId;
         const owned = allCardsInSet.filter(c => ownedIds.has(c.card_id));
-        collOwnedMap[label] = owned.map(function (c) { return earnedByCardId.get(c.card_id); }).filter(Boolean);
+        collOwnedMap[label] = owned.map(function (c) { return collectedByCardId.get(c.card_id); }).filter(Boolean);
         const pct = totalCards > 0 ? Math.round(owned.length / totalCards * 100) : 0;
 
         // Total physical cards owned in this set (counting duplicate copies).
@@ -206,6 +211,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (countsEl) {
             countsEl.innerHTML = (genName || 'All Generations') + ' — Cards collected: <strong>' + scopedTotal + '</strong> total &middot; <strong>' + scopedUnique + '</strong> unique';
         }
+        // Christmas Cards — the batch that launched at block #112493991. Follows
+        // the generation filter like every other collection on the page.
+        if (christmasCollection) {
+            const christmasCards = allDeckCards.filter(c => c.start_block === CHRISTMAS_LAUNCH_BLOCK);
+            christmasCollection.innerHTML = christmasCards.length
+                ? renderCollectionCard('Christmas Cards', christmasCards.length, lastOwned.ownedCardIds, christmasCards, 'fill-Christmas')
+                : '<div class="coll-empty">No Christmas cards in this generation.</div>';
+        }
         deckContainer.innerHTML = renderCollectionCard('All Cards', allDeckCards.length, lastOwned.ownedCardIds, allDeckCards, 'fill-Deck');
 
         const rarities = ['Common', 'Rare', 'Epic', 'Legendary', 'Mythic'];
@@ -250,7 +263,7 @@ form.addEventListener('submit', async (e) => {
         loadingSpinner.style.display = '';
         loadingStatus.style.display = '';
         loadingProgress.style.display = '';
-        loadingStatus.textContent = 'Scanning blockchain for earned cards...';
+        loadingStatus.textContent = 'Scanning blockchain for collected cards...';
         loadingProgress.textContent = '';
 
         try {
@@ -275,10 +288,15 @@ form.addEventListener('submit', async (e) => {
                 }
             });
 
-            // Every burn in scope (for award derivation) plus the searched account's own
-            // burns. The award *policy* lives in the engine (card-resolver.js).
+            // allBurns: every burn in scope (for award derivation).
+            // transfers: the account's own burns (for the streak/titles) PLUS inbound gifts
+            //   (burns by anyone whose minted card is owned by this account). Outbound gifts
+            //   are dropped from the owned sets later via the owner check. `own` marks the
+            //   account's own burns so the streak only counts titles the account actually won.
+            // Built in two passes so gift recipients can be existence-checked (option 3).
+            const rawBurns = [];
             const allBurns = [];
-            const transfers = [];
+            const giftRecipients = new Set();
             for (const item of history) {
                 const op = item.op;
                 if (op[0] !== 'transfer' || op[1].to !== 'null') continue;
@@ -287,10 +305,32 @@ form.addEventListener('submit', async (e) => {
                 const val = parseFloat(valStr);
                 if (asset !== 'STEEM' && asset !== 'SBD') continue;
 
-                allBurns.push({ account: from, block: item.block, asset, amount: val, trxId: item.trx_id });
+                allBurns.push({ account: from, block: item.block, asset, amount: val, trxId: item.trx_id, trxInBlock: item.trx_in_block });
+                rawBurns.push({ from, amount: val, unit: asset, memo: op[1].memo, block: item.block, trx_id: item.trx_id, trx_in_block: item.trx_in_block, timestamp: item.timestamp });
+                if (typeof Ownership !== 'undefined' && Ownership.parseMemoIntent) {
+                    const intent = Ownership.parseMemoIntent(op[1].memo);
+                    if (intent && intent.type === 'gift') giftRecipients.add(intent.account);
+                }
+            }
 
-                if (from === account) {
-                    transfers.push({ amount: val, unit: asset, block: item.block, trx_id: item.trx_id, timestamp: item.timestamp });
+            // Block-anchored existence check (option 3): a gift to an account that did not
+            // exist at the burn block falls back to the burner.
+            const recipientCreated = {};
+            if (giftRecipients.size && typeof api.getAccounts === 'function') {
+                try {
+                    const accts = await api.getAccounts([...giftRecipients]);
+                    for (const a of (accts || [])) if (a && a.name) recipientCreated[a.name] = a.created;
+                } catch (e) { /* on failure treat recipients as non-existent */ }
+            }
+
+            const transfers = [];
+            for (const b of rawBurns) {
+                const owner = (typeof Ownership !== 'undefined' && Ownership.resolveMintOwnerAt)
+                    ? Ownership.resolveMintOwnerAt(b.from, b.memo, b.block, api.rawConfig, b.timestamp, recipientCreated)
+                    : b.from;
+                const isOwn = (b.from === account);
+                if (isOwn || owner === account) {
+                    transfers.push({ from: b.from, own: isOwn, amount: b.amount, unit: b.unit, memo: b.memo, block: b.block, trx_id: b.trx_id, trx_in_block: b.trx_in_block, timestamp: b.timestamp });
                 }
             }
             const burnWinners = CardResolver.findBurnWinners(allBurns);
@@ -311,15 +351,20 @@ form.addEventListener('submit', async (e) => {
                 const myBurns = transfersByBlock[blockNum] || [];
                 const found = [];
 
-                // The engine decides who earns a card and who is downgraded, per the
+                // The engine decides who receives a card and who is downgraded, per the
                 // config's award_mode.
                 const awards = CardResolver.deriveBurnAwards(
-                    myBurns.map(t => ({ account: account, block: blockNum, asset: t.unit, amount: t.amount, trxId: t.trx_id })),
+                    myBurns.map(t => ({
+                        account: (typeof Ownership !== 'undefined' && Ownership.resolveMintOwnerAt)
+                            ? Ownership.resolveMintOwnerAt(t.from, t.memo, blockNum, api.rawConfig, t.timestamp, recipientCreated)
+                            : t.from,
+                        block: blockNum, asset: t.unit, amount: t.amount, trxId: t.trx_id, trxInBlock: t.trx_in_block
+                    })),
                     { mode: getAwardMode() },
                     burnWinners
                 );
 
-                // Authoritative block timestamp fetched only when this account earned a
+                // Authoritative block timestamp fetched only when this account receives a
                 // *full* card here; otherwise the +3s fallback is used.
                 let blockTimestamp = null;
                 if (awards.some(a => a.isWin)) {
@@ -333,14 +378,15 @@ form.addEventListener('submit', async (e) => {
                     new Date(new Date(slotTs + 'Z').getTime() + 3000).toISOString().slice(0, 19);
 
                 const tsByTrx = {};
-                for (const t of myBurns) tsByTrx[t.trx_id] = t.timestamp;
+                const ownByTrx = {};
+                for (const t of myBurns) { tsByTrx[t.trx_id] = t.timestamp; ownByTrx[t.trx_id] = !!t.own; }
 
                 for (const a of awards) {
                     const resolved = await api.resolveCardForBlock(a.serial, a.trxId, { winningBurnAmount: a.amount, downgrade: a.downgrade });
                     found.push({
-                        account, status: resolved.status, className: resolved.className,
+                        account: a.account, status: resolved.status, className: resolved.className,
                         rarity: resolved.rarity, card: resolved.card, block: blockNum,
-                        trx_id: a.trxId, serial: a.serial, won: a.isWin,
+                        trx_id: a.trxId, serial: a.displaySerial, won: a.isWin, own: ownByTrx[a.trxId],
                         timestamp: blockTimestamp || fallbackTimestamp(tsByTrx[a.trxId])
                     });
                 }
@@ -363,6 +409,7 @@ form.addEventListener('submit', async (e) => {
             const ownedCardIds = new Set();
             const ownedSerials = new Map();
             for (const m of wonCards) {
+                if (m.account !== account) continue; // gifted away: no longer owned by this account
                 if (m.status === 'released' && m.card) {
                     ownedCardIds.add(m.card.card_id);
                     if (!ownedSerials.has(m.card.card_id)) ownedSerials.set(m.card.card_id, []);
@@ -386,21 +433,22 @@ form.addEventListener('submit', async (e) => {
             const totalCards = Array.from(ownedSerials.values()).reduce((sum, serials) => sum + serials.length, 0);
             const uniqueCards = ownedCardIds.size;
 
-            // Per-card earned info (owner + serials) for the collections download.
-            const earnedByCardId = new Map();
+            // Per-card collected info (owner + serials) for the collections download.
+            const collectedByCardId = new Map();
             for (const m of wonCards) {
+                if (m.account !== account) continue; // gifted away: not in this account's collection
                 if (m.status === 'released' && m.card) {
-                    if (!earnedByCardId.has(m.card.card_id)) {
-                        earnedByCardId.set(m.card.card_id, { card: m.card, account: m.account, serials: [], timestamp: m.timestamp, trx_id: m.trx_id });
+                    if (!collectedByCardId.has(m.card.card_id)) {
+                        collectedByCardId.set(m.card.card_id, { card: m.card, account: m.account, serials: [], timestamp: m.timestamp, trx_id: m.trx_id });
                     }
-                    earnedByCardId.get(m.card.card_id).serials.push(m.serial);
+                    collectedByCardId.get(m.card.card_id).serials.push(m.serial);
                 }
             }
 
             // --- Streak calculation (unique top-burner wins only) ---
             const winDays = new Set();
             for (const m of wonCards) {
-                if (!m.won) continue;
+                if (!m.won || !m.own) continue;
                 const d = new Date(m.timestamp + 'Z');
                 if (!isNaN(d.getTime())) {
                     winDays.add(d.toISOString().slice(0, 10));
@@ -460,7 +508,7 @@ form.addEventListener('submit', async (e) => {
 
             // Stash the owned state so the generation switcher can re-render
             // without re-scanning the chain.
-            lastOwned = { ownedCardIds, ownedSerials, ownedMaleIds, ownedFemaleIds, earnedByCardId };
+            lastOwned = { ownedCardIds, ownedSerials, ownedMaleIds, ownedFemaleIds, collectedByCardId };
 
             // Ensure a generation is selected (init may not have finished yet),
             // then render the deck/rarity/class collections for it.
