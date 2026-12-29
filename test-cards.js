@@ -443,11 +443,19 @@ async function testGenericWindow(cfg) {
     const CardResolver = require('./card-resolver.js');
     const constraints = { rarity_min_burn: { Common: 1, Rare: 1, Epic: 1, Legendary: 1, Mythic: 1 }, winning_burn_amount: 0 };
     const hash = 'a'.repeat(64);
+    // Derive the Retrocene->Paleocene boundary from the active config so this
+    // test tracks the real generation window instead of a hard-coded block
+    // (the window is a config sentinel and moves when a generation activates).
+    const retro = (cfg.generations || []).find(function (g) { return g.name === 'Retrocene'; });
+    const paleo = (cfg.generations || []).find(function (g) { return g.name === 'Paleocene'; });
+    const retroEnd = (retro && retro.end_block != null) ? retro.end_block
+        : ((paleo && paleo.start_block != null) ? paleo.start_block - 1 : 999999998);
+    const paleoStart = (paleo && paleo.start_block != null) ? paleo.start_block : retroEnd + 1;
     const cases = [
         { serial: '100000.0', gen: 'Retrocene' },
-        { serial: '113357990.0', gen: 'Retrocene' },
-        { serial: '113357991.0', gen: 'Paleocene' },
-        { serial: '120000000.0', gen: 'Paleocene' }
+        { serial: retroEnd + '.0', gen: 'Retrocene' },
+        { serial: paleoStart + '.0', gen: 'Paleocene' },
+        { serial: (paleoStart + 1000000) + '.0', gen: 'Paleocene' }
     ];
     for (const tc of cases) {
         try {
