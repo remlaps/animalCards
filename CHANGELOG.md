@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-29
+
 ### Added
 - Image integrity: each card's `image_url` can now be pinned with a SHA-256
   `chksum` (digest of the exact image bytes). The site verifies every downloaded
