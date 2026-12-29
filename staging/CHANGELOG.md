@@ -77,6 +77,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   collection cards match the on-screen cards (header, card number, shared image
   loader). `card-export.js` bumped to v17, `search.js` to v46, `leaderboard.js`
   to v35.
+- Regenerated the social preview (`assets/animalcard-og-1200x630.png`) and the
+  standalone Bald Eagle card image (`assets/animalcard-bird-bald-eagle.png`) to
+  match the standardized card layout, using the Paleocene Bald Eagle (card #141)
+  photo from the `preview` branch.
 
 ### Fixed
 - Portfolio Search no longer leaves the previous search's filter toolbar and a
